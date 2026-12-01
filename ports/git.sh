@@ -16,12 +16,17 @@
 VERSION=2.52.0
 URL=https://www.kernel.org/pub/software/scm/git/git-$VERSION.tar.xz
 
+case "$ARCH" in
+	i386) HOST_CPU=i386 ;;
+	amd64) HOST_CPU=x86_64 ;;
+esac
+
 git_make() {
 	make -C "$BUILD/obj" -j"$(nproc)" \
-		uname_S=MinixPorts uname_O= uname_M=i386 uname_R=3.4.0 \
+		uname_S=MinixPorts uname_O= uname_M="$HOST_CPU" uname_R=3.4.0 \
 		prefix="$PREFIX" sysconfdir="$PREFIX/etc" \
-		CC="i586-elf32-minix-gcc --sysroot=$SYSROOT" \
-		AR=i586-elf32-minix-ar STRIP=i586-elf32-minix-strip \
+		CC="$TARGET-gcc --sysroot=$SYSROOT" \
+		AR="$TARGET-ar" STRIP="$TARGET-strip" \
 		CFLAGS="-O2 -I$SYSROOT$PREFIX/include" \
 		LDFLAGS="-L$SYSROOT$PREFIX/lib -Wl,-rpath,$PREFIX/lib -Wl,-z,noexecstack" \
 		CURL_CONFIG=false CURL_CFLAGS= \

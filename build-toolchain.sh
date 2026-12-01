@@ -1,12 +1,12 @@
 #!/bin/sh
-# build-toolchain.sh - build the out-of-tree i586-elf32-minix cross toolchain
+# build-toolchain.sh - build the out-of-tree MINIX cross toolchain
 # (binutils + gcc 13) used for the wayland/wlroots/Hyprland ports.
 #
 # The in-tree toolchain (clang 3.6 / gcc 4.8) cannot build modern C++23 code,
 # so the ports are compiled with this toolchain instead. It is a plain
 # cross compiler against the MINIX sysroot produced by the normal OS build:
 #
-#   sysroot: ../obj.i386/destdir.i386        (must exist: build the OS first)
+#   sysroot: ../obj.docker.i386/destdir.i386 (must exist: build the OS first)
 #   prefix:  <here>/tc
 #
 # Usage:
@@ -14,9 +14,14 @@
 #   build-toolchain.sh binutils   # only binutils
 #   build-toolchain.sh gcc        # only gcc (requires binutils installed)
 #   build-toolchain.sh clean      # remove build dirs (keeps downloads & tc/)
+#   ARCH=amd64 build-toolchain.sh # x86_64-elf64-minix, separate tc/amd64
 #
-# Re-running is cheap: extracted trees and build steps are skipped when their
-# stamp/marker files exist. Patches are (re)applied only to a fresh extract.
+# ARCH defaults to i386.  The amd64 build uses ../obj.docker.amd64 and
+# rootfs-amd64; neither architecture overwrites the other's build products.
+#
+# Re-running is cheap: extracted trees and configured builds are reused.
+# Base patches are applied only to a fresh extract; the architecture patch
+# has its own marker so it can also upgrade an existing extraction.
 
 set -eu
 
@@ -24,14 +29,37 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 SRC="$HERE/src"
 BUILD="$HERE/build"
 TC="$HERE/tc"
+ROOTFS="$HERE/rootfs"
 PATCHES="$HERE/patches"
 
-TARGET=i586-elf32-minix
+ARCH=${ARCH:-i386}
+BINUTILS_ARCH_PATCH=
+GCC_ARCH_PATCH=
+TARGET_LIBRARY_FLAGS=
+case "$ARCH" in
+    i386)
+        TARGET=i586-elf32-minix
+        SYSDEF="$HERE/../obj.docker.i386/destdir.i386"
+        [ -d "$SYSDEF" ] || SYSDEF="$HERE/../obj.i386/destdir.i386"
+        ;;
+    amd64)
+        TARGET=x86_64-elf64-minix
+        BUILD="$BUILD/amd64"
+        TC="$TC/amd64"
+        ROOTFS="$HERE/rootfs-amd64"
+        SYSDEF="$HERE/../obj.docker.amd64/destdir.amd64"
+        [ -d "$SYSDEF" ] || SYSDEF="$HERE/../obj.amd64/destdir.amd64"
+        BINUTILS_ARCH_PATCH="$PATCHES/binutils-2.43.1-minix-amd64.patch"
+        GCC_ARCH_PATCH="$PATCHES/gcc-13.3.0-minix-amd64.patch"
+        # libstdc++ is normally linked statically, including into shared
+        # objects such as Mesa's DRI megadriver.  x86_64 requires PIC there.
+        TARGET_LIBRARY_FLAGS="CFLAGS_FOR_TARGET=-fPIC CXXFLAGS_FOR_TARGET=-fPIC"
+        ;;
+    *)  echo "build-toolchain: ERROR: unsupported ARCH=$ARCH" >&2; exit 1 ;;
+esac
 # Sysroot: the Docker-built destdir is canonical (the container cannot run
 # host-built binaries, so the host objdir is being retired). Override with
 # MINIX_SYSROOT if needed.
-SYSDEF="$HERE/../obj.docker.i386/destdir.i386"
-[ -d "$SYSDEF" ] || SYSDEF="$HERE/../obj.i386/destdir.i386"
 SYSROOT=$(cd "${MINIX_SYSROOT:-$SYSDEF}" && pwd)
 JOBS=$(nproc 2>/dev/null || echo 4)
 
@@ -45,8 +73,8 @@ die() { echo "build-toolchain: ERROR: $*" >&2; exit 1; }
 [ -f "$SYSROOT/usr/lib/crt0.o" ] || die "sysroot lacks crt0.o - incomplete destdir?"
 
 prep() {
-    # prep <name-version> <tarball> <patch>
-    name="$1"; tarb="$2"; patch="$3"
+    # prep <name-version> <tarball> <base-patch> [architecture-patch]
+    name="$1"; tarb="$2"; patch="$3"; archpatch=${4:-}
     if [ ! -d "$SRC/$name" ]; then
         log "extracting $name"
         tar -C "$SRC" -xf "$SRC/$tarb"
@@ -56,11 +84,20 @@ prep() {
                 || die "patch failed for $name"
         fi
     fi
+    # The source trees are shared between architectures.  Keep the small
+    # amd64 target patch separate so an existing i386-patched extraction can
+    # be upgraded without removing and re-downloading it.
+    if [ -n "$archpatch" ] && [ ! -f "$SRC/$name/.minix-amd64-patched" ]; then
+        log "applying $(basename "$archpatch")"
+        (cd "$SRC/$name" && patch -s -p1 --no-backup-if-mismatch < "$archpatch") \
+            || die "amd64 patch failed for $name"
+        touch "$SRC/$name/.minix-amd64-patched"
+    fi
 }
 
 build_binutils() {
     prep "binutils-$BINUTILS_VER" "binutils-$BINUTILS_VER.tar.xz" \
-        "$PATCHES/binutils-$BINUTILS_VER-minix.patch"
+        "$PATCHES/binutils-$BINUTILS_VER-minix.patch" "$BINUTILS_ARCH_PATCH"
     b="$BUILD/binutils"
     mkdir -p "$b"
     if [ ! -f "$b/.configured" ]; then
@@ -84,11 +121,12 @@ build_binutils() {
         || die "binutils build failed (see $b/build.log)"
     log "installing binutils"
     (cd "$b" && make install >> build.log 2>&1) || die "binutils install failed"
+    cp "$HERE/cross/$TARGET-pkg-config" "$TC/bin/$TARGET-pkg-config"
 }
 
 build_gcc() {
     prep "gcc-$GCC_VER" "gcc-$GCC_VER.tar.xz" \
-        "$PATCHES/gcc-$GCC_VER-minix.patch"
+        "$PATCHES/gcc-$GCC_VER-minix.patch" "$GCC_ARCH_PATCH"
     b="$BUILD/gcc"
     mkdir -p "$b"
     if [ ! -f "$b/.configured" ]; then
@@ -109,7 +147,8 @@ build_gcc() {
         # Host gcc >= 15 defaults to a C++ std where u8"" is char8_t and
         # 'register' is an error; gcc-13-era host code (notably libcody)
         # needs the C++17 dialect.
-        (cd "$b" && CXX="g++ -std=c++17" "$SRC/gcc-$GCC_VER/configure" \
+        (cd "$b" && CXX="g++ -std=c++17" env $TARGET_LIBRARY_FLAGS \
+            "$SRC/gcc-$GCC_VER/configure" \
             --target="$TARGET" --prefix="$TC" \
             --with-sysroot="$SYSROOT" \
             --with-native-system-header-dir=/usr/include \
@@ -136,8 +175,8 @@ build_gcc() {
     log "installing gcc"
     (cd "$b" && make install >> build.log 2>&1) || die "gcc install failed"
     # The guest has no libgcc_s: ship it with the ports (/usr/pkg/lib).
-    mkdir -p "$HERE/rootfs/usr/pkg/lib"
-    cp -P "$TC/$TARGET"/lib/libgcc_s.so* "$HERE/rootfs/usr/pkg/lib/" \
+    mkdir -p "$ROOTFS/usr/pkg/lib"
+    cp -P "$TC/$TARGET"/lib/libgcc_s.so* "$ROOTFS/usr/pkg/lib/" \
         || die "libgcc_s.so not built"
 }
 

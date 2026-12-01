@@ -11,7 +11,12 @@ MESON_OPTS="-Dplatforms=wayland -Degl-native-platform=wayland -Dgallium-drivers=
 
 # Mesa's code generators need python3 with mako: use the container's venv.
 export PATH="/opt/py/bin:$PATH"
-# softpipe interprets shaders in floating point: SSE2 code generation
-# instead of the toolchain's i586/x87 default (QEMU's qemu32 CPU and any
+# softpipe interprets shaders in floating point: use SSE2 code generation
+# instead of the i386 toolchain's i586/x87 default (QEMU's qemu32 CPU and any
 # i686+ CPU since the Pentium 4 have SSE2; MINIX saves the SSE state).
-EXTRA_CFLAGS="-march=pentium4 -mtune=generic -mfpmath=sse"
+# x86_64 already guarantees SSE2; pentium4 is not a valid 64-bit -march.
+if [ "$ARCH" = amd64 ]; then
+	EXTRA_CFLAGS="-mtune=generic -mfpmath=sse"
+else
+	EXTRA_CFLAGS="-march=pentium4 -mtune=generic -mfpmath=sse"
+fi

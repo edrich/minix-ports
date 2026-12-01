@@ -15,24 +15,29 @@ git clone https://github.com/edrich/minix-ports.git
 ## Layout
 
 - `build-toolchain.sh` — builds the `i586-elf32-minix` cross toolchain
-  (binutils 2.43.1 + gcc 13.3.0) into `tc/`. Sources are vanilla GNU
+  (binutils 2.43.1 + gcc 13.3.0) into `tc/`. With `ARCH=amd64` it builds
+  `x86_64-elf64-minix` into `tc/amd64/` instead. Sources are vanilla GNU
   tarballs in `src/` with MINIX target patches in `patches/` applied on
   first extraction. Iterating: `rm -rf build/gcc` then re-run.
-- `test-toolchain.sh` — Phase-1 gate: cross-compiles `tests/hello.c` /
-  `tests/hello.cpp` (C, C++17: iostream/STL/exceptions/static ctors),
-  injects them into MINIX via the QEMU harness (`minix/releasetools/
-  x86_qemu.py`) and verifies their output. Static and dynamic linking both
-  covered.
-- `cross/` — cross-build integration: `meson-minix.txt.in` (meson
+- `test-toolchain.sh` — Phase-1 gate: cross-compiles C/C++ probes and runs
+  them through `minix/releasetools/x86_qemu.py`. It checks the data model,
+  static and dynamic linking, static constructors, iostream/STL/exceptions,
+  C++20 threads, and shared-libgcc unwinding/emutls. `ARCH=amd64` selects
+  the LP64 compiler, guest image, and separate log.
+- `cross/` — cross-build integration: `meson-minix.txt.in` (Meson
   `--cross-file` template, filled in by build-port.sh), `cmake-minix.cmake`
-  (`-DCMAKE_TOOLCHAIN_FILE=...`), `i586-elf32-minix-pkg-config` (also
-  installed into `tc/bin/`; resolves .pc files inside `sysroot/`).
+  (`-DCMAKE_TOOLCHAIN_FILE=...`), and target-prefixed pkg-config wrappers.
+  Both resolve .pc files inside the sysroot selected by `ARCH`; the wrappers
+  are installed alongside the cross tools.
 - `mksysroot.sh` — creates `sysroot/`: symlinks into the MINIX OS destdir
-  plus `usr/pkg -> rootfs/usr/pkg`.  Ports compile with
-  `--sysroot=sysroot` and install into `rootfs/usr/pkg` (guest prefix
-  `/usr/pkg`, rpath `/usr/pkg/lib`).  They cannot go into the OS destdir:
-  the release build's flist check rejects files missing from the set lists.
-- `build-port.sh <name> [clean]` — builds one port from `ports/<name>.sh`
+  plus `usr/pkg -> rootfs/usr/pkg`. `ARCH=amd64` uses `sysroot-amd64/` and
+  `rootfs-amd64/` instead. Ports compile with `--sysroot=sysroot` and install
+  into `rootfs/usr/pkg` (guest prefix `/usr/pkg`, rpath `/usr/pkg/lib`).
+  They cannot go into the OS destdir: the release build's flist check rejects
+  files missing from the set lists.
+- `build-port.sh <name> [clean]` — builds one port from `ports/<name>.sh`;
+  `ARCH=amd64` selects the LP64 tools, `sysroot-amd64`, `rootfs-amd64`, and
+  `build/amd64/<name>`. Recipes use `ports/<name>.sh`
   (VERSION, URL, MESON_OPTS; meson by default, recipes may override
   `port_configure/port_build/port_install`; helpers: `autotools_*` for
   configure-based ports, which also fixes the generated libtool script
@@ -65,8 +70,9 @@ git clone https://github.com/edrich/minix-ports.git
   mesa 24.0.9 (Phase 7: softpipe, EGL wayland/surfaceless/GBM, GLES2,
   GBM with the DRI backend, kms_swrast over /dev/drm0 dumb buffers; the
   recipe puts /opt/py, the container's python with mako, first in PATH).
-- `stage-payload.sh <dir>` — copies the runtime part of `rootfs/usr/pkg`
-  (no headers, .pc files or static libraries; ELF files stripped, hard
+- `stage-payload.sh <dir>` — copies the runtime part of the selected rootfs
+  (`ARCH=amd64` uses `rootfs-amd64`) (no headers, .pc files or static
+  libraries; ELF files stripped with the selected toolchain, hard
   links kept - Mesa's DRI drivers are one file under several names) plus
   `tests/weston/*.sh` into a harness payload directory.  Use the
   unstripped files in `rootfs/` for addr2line.
@@ -74,38 +80,116 @@ git clone https://github.com/edrich/minix-ports.git
   `LD_PRELOAD` it; on a crash it prints every loaded object's base address
   (MINIX has no ASLR and its ld.so ignores LD_TRACE_LOADED_OBJECTS), so
   the kernel's stack trace can be resolved with addr2line.
-- `test-gl.sh` — Phase-7 gate (passing since 2026-11-10):
-  `tests/egl-gate.c surfaceless` (EGL surfaceless + pbuffer, GLSL,
-  glReadPixels check) and `egl-gate gbm` (GBM + EGL on /dev/drm0,
-  animated frames with page flips; last frame checked from a screendump
-  by `tests/checkgl.py`).
+- `test-gl.sh` — Phase-7 gate: `tests/egl-gate.c surfaceless` (EGL
+  surfaceless + pbuffer, GLSL, glReadPixels check), `dmabuf` (PRIME and
+  EGLImage rendering/sharing), and `gbm` (GBM + EGL on /dev/drm0, animated
+  frames with page flips; last frame checked by `tests/checkgl.py`).
+  `ARCH=amd64` selects the LP64 compiler, rootfs, guest, and log.
+- `test-weston-gl.sh` — Phase-7 gate: Weston's GL renderer on the headless
+  and DRM backends with weston-simple-egl, including a screendump check.
+  `ARCH=amd64` selects the LP64 rootfs, guest, and log.
 - `test-weston.sh` — Phase-6 gate: Weston headless (desktop shell +
   weston-simple-shm), then Weston on /dev/drm0 with the desktop shell and
   weston-terminal; QEMU types a shell command into the terminal and takes
-  a screendump, checked by `tests/checkweston.py`.
+  a screendump, checked by `tests/checkweston.py`. `ARCH=amd64` selects
+  the LP64 rootfs, guest, and log.
 - `test-input.sh` — Phase-5 gate: `tests/input-gate.c` opens a seat with
   libseat, lets libinput's udev backend find and open the evdev devices,
   and checks keyboard text (via xkbcommon) and pointer motion/clicks
-  injected through QEMU's monitor (`x86_qemu.py --input`).
+  injected through QEMU's monitor (`x86_qemu.py --input`). `ARCH=amd64`
+  selects the LP64 compiler, rootfs, guest, and log.
+- `test-wlroots.sh` — tinywl on /dev/drm0 with GLES2/GBM/PRIME and
+  weston-simple-egl, including an RGB screendump check. `ARCH=amd64`
+  selects the LP64 tinywl, rootfs, guest, and log.
+- `test-hyprland.sh` — Hyprland with a tiled weston-simple-egl client,
+  hyprctl monitors/clients, and an active-border/RGB screendump check.
+  `ARCH=amd64` selects the LP64 rootfs, guest, and log and uses 512 MB;
+  `MEM=<MB>` overrides this.
 - `test-wayland.sh` — Phase-4 gate: `tests/wl-gate.c`, a forked minimal
   compositor + client (shm buffer via fd passing, pixman, frame
   callback, signalfd/timerfd event sources) and an xkbcommon keymap,
   run inside MINIX with the ports installed into the guest's /usr/pkg.
+  `ARCH=amd64` selects the LP64 ports, guest, build directory, and log.
 - `test-drm.sh` — Phase-3 gate: `tests/drm-demo.c` drives /dev/drm0 via
-  the libdrm API only (modeset, 30 event-paced page flips) inside MINIX
-  and checks the screendump (`tests/checkcard.py`).
-- `binutils` toolchain: `i586-elf32-minix` target; ld emulation
-  `elf_i386_minix`; ELF, dynamic linker `/usr/libexec/ld.elf_so`.
-- gcc: C and C++, static libgcc/libstdc++, `--disable-threads` (MINIX has
-  libmthread, not preemptive pthreads — revisit if ports need std::thread),
-  `-pthread` accepted (-> `-D_REENTRANT`, `-lpthread` = libmthread alias,
-  `<pthread.h>` from the OS),
-  `--disable-tls`, single (posix-less) gthreads, `os/generic` libstdc++
-  with the NetBSD cross-config answer set.  Consequences: `__thread`/
-  `thread_local` are emutls with ONE value shared by all threads, and
-  libstdc++ has no `std::mutex`/`std::thread` (Hyprland will need a
-  `--enable-threads=posix` rebuild).  Predefines `unix`, `__unix`,
+  the libdrm API only (modeset, PRIME, 30 event-paced page flips) inside
+  MINIX and checks the screendump (`tests/checkcard.py`). `ARCH=amd64`
+  selects the LP64 compiler, rootfs, guest, build directory, and log.
+- `binutils` toolchains: `i586-elf32-minix` (ld emulation
+  `elf_i386_minix`) and `x86_64-elf64-minix` (`elf_x86_64_minix`); ELF,
+  dynamic linker `/usr/libexec/ld.elf_so`.
+- gcc: C and C++, shared libgcc (libstdc++ is normally linked statically),
+  `--enable-threads=posix` over MINIX libmthread, and `--disable-tls` so
+  `__thread`/`thread_local` use per-thread emutls. `-pthread` supplies
+  `-D_REENTRANT` and `-lpthread`. The target predefines `unix`, `__unix`,
   `__unix__` and `__minix`/`__minix__`/`__Minix__` (=3).
+
+## amd64 toolchain and Wayland stack
+
+The `feature/x86_64` MINIX branch provides the LP64 OS sysroot and boot
+image. From a `minix-dev` container, build and test the matching modern
+toolchain and foundational Wayland stack with:
+
+```
+ARCH=amd64 ./build-toolchain.sh
+ARCH=amd64 ./mksysroot.sh
+ARCH=amd64 ./test-toolchain.sh
+for p in libffi wayland wayland-protocols pixman xkeyboard-config libxkbcommon; do
+    ARCH=amd64 ./build-port.sh $p || exit
+done
+ARCH=amd64 ./test-wayland.sh
+ARCH=amd64 ./build-port.sh libdrm
+ARCH=amd64 ./test-drm.sh
+ARCH=amd64 ./build-port.sh mesa
+ARCH=amd64 ./test-gl.sh
+for p in libevdev mtdev libudev-minix libinput libseat wlroots \
+    os-pc libpng freetype fontconfig cairo dejavu-fonts libdisplay-info weston; do
+    ARCH=amd64 ./build-port.sh $p || exit
+done
+ARCH=amd64 ./test-input.sh
+ARCH=amd64 ./test-weston.sh
+ARCH=amd64 ./test-weston-gl.sh
+ARCH=amd64 ./test-wlroots.sh
+ARCH=amd64 ./build-port.sh hyprland
+ARCH=amd64 ./test-hyprland.sh
+for p in tllist fcft foot zlib openssl curl git vim links libjpeg-turbo netsurf; do
+    ARCH=amd64 ./build-port.sh $p || exit
+done
+for t in blit foot mouse git vim links netsurf desktop; do
+    ARCH=amd64 ./test-$t.sh || exit
+done
+ARCH=amd64 SPROF=1 ./test-perf.sh
+```
+
+The products are separate from i386: `build/amd64/`, `tc/amd64/`,
+`rootfs-amd64/`, and `sysroot-amd64/`. Both gates pass on amd64 and i386
+(2026-11-29), including C++ exceptions and threads with shared libgcc, and
+Wayland client/server IPC with a pixman-painted shared buffer and xkbcommon.
+The DRM gate also passes on both architectures, including libdrm modesetting,
+PRIME buffer sharing, 30 event-paced page flips, and a pixel-checked card.
+Mesa/softpipe passes its EGL surfaceless, dma-buf, and GBM gates on both
+architectures. The input gate passes on amd64; Weston also passes its
+headless and DRM gates there and on i386 (2026-11-30), with both pixman and
+GL rendering, typed terminal input, and screendump checks. Tinywl runs
+weston-simple-egl with a correct RGB screendump. Hyprland also passes on
+both architectures with hyprctl, a tiled client, and an active-border/RGB
+screendump; the LP64 gate uses
+512 MB (`MEM=<MB>` overrides it). The amd64 target libraries use `-fPIC` so the
+static libstdc++ can be embedded in shared objects such as Mesa's DRI driver.
+The amd64 unwinder uses `dl_iterate_phdr()` and `PT_GNU_EH_FRAME`; the target
+patch enables both in libgcc. This stack also needs the amd64 ld.elf_so
+`.init_array` fix in the MINIX tree, or pixman's constructor does not run.
+
+The generic autotools/Meson helpers, CMake file, pkg-config wrapper, payload
+staging, and the Wayland/DRM/GL/input/Weston (pixman and GL)/wlroots/Hyprland
+gates support amd64.  The blit, foot, mouse, desktop, git, vim, Links and
+NetSurf gates pass on both architectures (2026-12-01), including HTTPS,
+interactive input, the unprivileged desktop session, and rc.d autostart.
+`ARCH=amd64 ./run-hyprland.sh` prepares and boots
+`build/amd64/desktop/minix-desktop.img`; the interactive gates that start
+Hyprland default to 512 MB on LP64 (`MEM=<MB>` overrides it).
+`test-perf.sh` and sprof also run on both architectures; `SPROF=1` writes
+`tests/last-sprof-amd64.txt` for amd64 and resolves symbols with the selected
+cross tools and rootfs.
 
 ## Prereqs
 
@@ -118,7 +202,8 @@ git clone https://github.com/edrich/minix-ports.git
   dual-stack i386 csu/rtld change the toolchain relies on (merged from the
   former `hyprland-support` branch).
 - Host: docker (see `minix/docker/README.md`) or: gcc/g++, flex, bison,
-  texinfo, gmp/mpfr/mpc dev libs, qemu-system-i386, mke2fs, python3.
+  texinfo, gmp/mpfr/mpc dev libs, qemu-system-i386 (and
+  qemu-system-x86_64 for `ARCH=amd64`), mke2fs, python3.
 - `src/` (tarballs + patched source trees, ~1.8G) and `build/` are
   regenerable via `./build-toolchain.sh`; only `tc/` (~740M) is the product.
   `build/` can be deleted any time.
@@ -154,6 +239,9 @@ for p in libffi wayland wayland-protocols pixman xkeyboard-config \
 ```
 
 ## Applications (git, curl, vim, links, NetSurf)
+
+Every recipe and gate below accepts `ARCH=amd64`; the amd64 OpenSSL build
+uses its BSD-x86_64 target and Links uses the LP64 type sizes.
 
 ```
 ./build-port.sh zlib; ./build-port.sh openssl; ./build-port.sh curl
@@ -217,10 +305,12 @@ with the screen on VNC and the serial console in the terminal:
 
 ```
 ./run-hyprland.sh           # prepare when stale, then boot (VNC :1)
+ARCH=amd64 ./run-hyprland.sh # amd64: build/amd64/desktop/, 512 MB default
   minix# start-hyprland     # Hyprland as user "desk"; SUPER/ALT+Return = foot
   minix# start-hyprland ctl clients | status | stop
   minix# start-hyprland enable      # start at boot (use PERSIST=1)
 ./test-desktop.sh           # gate: session as desk, foot, autostart at boot
+ARCH=amd64 ./test-desktop.sh
 ./test-hyprland.sh ./test-foot.sh ./test-mouse.sh ./test-blit.sh
 ```
 

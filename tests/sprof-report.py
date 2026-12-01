@@ -13,9 +13,21 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PORTS = os.path.dirname(HERE)
-ROOTFS = os.path.join(PORTS, 'rootfs')
-DESTDIR = os.path.join(PORTS, '..', 'obj.docker.i386', 'destdir.i386')
-A2L = os.path.join(PORTS, 'tc', 'bin', 'i586-elf32-minix-addr2line')
+ARCH = os.environ.get('ARCH', 'i386')
+if ARCH == 'amd64':
+    ROOTFS = os.path.join(PORTS, 'rootfs-amd64')
+    DESTDIR = os.path.join(PORTS, '..', 'obj.docker.amd64', 'destdir.amd64')
+    TC = os.path.join(PORTS, 'tc', 'amd64', 'bin')
+    TARGET = 'x86_64-elf64-minix'
+elif ARCH == 'i386':
+    ROOTFS = os.path.join(PORTS, 'rootfs')
+    DESTDIR = os.path.join(PORTS, '..', 'obj.docker.i386', 'destdir.i386')
+    TC = os.path.join(PORTS, 'tc', 'bin')
+    TARGET = 'i586-elf32-minix'
+else:
+    raise SystemExit('sprof-report: unsupported ARCH=' + ARCH)
+A2L = os.path.join(TC, TARGET + '-addr2line')
+READELF = os.path.join(TC, TARGET + '-readelf')
 SEARCH = ['usr/pkg/lib', 'usr/pkg/lib/dri', 'usr/pkg/bin', 'usr/pkg/libexec',
           'usr/lib', 'usr/libexec', 'lib', 'bin', 'usr/bin']
 
@@ -44,7 +56,7 @@ def soname_index():
     global _SONAMES
     if _SONAMES is None:
         _SONAMES = {}
-        re_ = os.path.join(PORTS, 'tc', 'bin', 'i586-elf32-minix-readelf')
+        re_ = READELF
         for top in (ROOTFS, DESTDIR):
             for d in SEARCH:
                 full = os.path.join(top, d)

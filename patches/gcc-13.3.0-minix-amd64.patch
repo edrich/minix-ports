@@ -1,0 +1,65 @@
+diff --git a/gcc/config.gcc b/gcc/config.gcc
+--- a/gcc/config.gcc
++++ b/gcc/config.gcc
+@@ -1863,8 +1863,14 @@
+ 	tm_file="${tm_file} i386/unix.h i386/att.h elfos.h i386/i386elf.h netbsd-stdint.h minix.h i386/minix.h"
+ 	use_gcc_stdint=wrap
+ 	extra_options="${extra_options} minix.opt"
+ 	tmake_file="${tmake_file} t-slibgcc"
+ 	;;
++x86_64-*-minix*)
++	tm_file="${tm_file} i386/unix.h i386/att.h elfos.h i386/i386elf.h netbsd-stdint.h minix.h i386/minix.h i386/x86-64.h i386/minix64.h"
++	use_gcc_stdint=wrap
++	extra_options="${extra_options} minix.opt"
++	tmake_file="${tmake_file} t-slibgcc"
++	;;
+ i[34567]86-*-elfiamcu)
+ 	tm_file="${tm_file} i386/unix.h i386/att.h elfos.h newlib-stdint.h i386/iamcu.h"
+ 	;;
+diff --git a/gcc/config/i386/minix64.h b/gcc/config/i386/minix64.h
+new file mode 100644
+--- /dev/null
++++ b/gcc/config/i386/minix64.h
+@@ -0,0 +1,16 @@
++/* x86_64 MINIX linker definitions.  The common MINIX startup files come
++   from i386/minix.h; i386/x86-64.h then selects the LP64 data model.  */
++
++/* ld.elf_so provides dl_iterate_phdr(), used by the shared unwinder to find
++   each object's PT_GNU_EH_FRAME segment.  */
++#define TARGET_DL_ITERATE_PHDR 1
++
++#undef  LINK_SPEC
++#define LINK_SPEC "  -m elf_x86_64_minix \
++  %{!static:--eh-frame-hdr} \
++  %{shared:-Bshareable} \
++  %{!shared: \
++    %{!static:-dynamic-linker /usr/libexec/ld.elf_so} \
++    %{static:-Bstatic}}"
++
++/* Multilib and the x32 ABI are not supported by the MINIX amd64 sysroot.  */
+diff --git a/libgcc/unwind-dw2-fde-dip.c b/libgcc/unwind-dw2-fde-dip.c
+--- a/libgcc/unwind-dw2-fde-dip.c
++++ b/libgcc/unwind-dw2-fde-dip.c
+@@ -70,9 +70,9 @@
+ # define USE_PT_GNU_EH_FRAME
+ #endif
+ 
+ #if !defined(inhibit_libc) && defined(HAVE_LD_EH_FRAME_HDR) \
+     && defined(TARGET_DL_ITERATE_PHDR) \
+-    && (defined(__OpenBSD__) || defined(__NetBSD__))
++    && (defined(__OpenBSD__) || defined(__NetBSD__) || defined(__minix))
+ # define ElfW(type) Elf_##type
+ # define USE_PT_GNU_EH_FRAME
+ #endif
+diff --git a/libgcc/config.host b/libgcc/config.host
+--- a/libgcc/config.host
++++ b/libgcc/config.host
+@@ -704,7 +704,7 @@
+ i[34567]86-*-elf*)
+ 	tmake_file="$tmake_file i386/t-crtstuff t-crtstuff-pic t-libgcc-pic"
+ 	;;
+-i[34567]86-*-minix*)
++i[34567]86-*-minix* | x86_64-*-minix*)
+ 	tmake_file="$tmake_file i386/t-crtstuff t-crtstuff-pic t-libgcc-pic"
+ 	tmake_file="$tmake_file t-eh-dw2-dip"
+ 	tmake_file="$tmake_file t-slibgcc t-slibgcc-gld t-slibgcc-elf-ver"

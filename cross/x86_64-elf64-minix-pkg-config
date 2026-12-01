@@ -1,0 +1,19 @@
+#!/bin/sh
+# x86_64-elf64-minix-pkg-config - pkg-config wrapper for sysroot-amd64.
+set -eu
+# Find the ports root from cross/ or tc/amd64/bin/.
+HERE=$(cd "$(dirname "$0")" && pwd)
+while [ ! -d "$HERE/sysroot-amd64" ]; do
+	[ "$HERE" != / ] || {
+		echo "x86_64-elf64-minix-pkg-config: sysroot-amd64 not found" >&2
+		exit 1
+	}
+	HERE=$(cd "$HERE/.." && pwd)
+done
+SR="$HERE/sysroot-amd64"
+
+export PKG_CONFIG_SYSROOT_DIR="$SR"
+export PKG_CONFIG_DIR=
+export PKG_CONFIG_LIBDIR="$SR/usr/pkg/lib/pkgconfig:$SR/usr/pkg/share/pkgconfig:$SR/usr/lib/pkgconfig:$SR/usr/share/pkgconfig"
+export PKG_CONFIG_PATH=
+exec pkg-config "$@"

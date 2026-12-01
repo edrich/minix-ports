@@ -4,22 +4,37 @@
 # (tests/foot/foot.sh); screendump in tests/last-foot.ppm.  IMAGE=<path>
 # overrides the image.  Needs OS change 40 (C11 threads, semaphores,
 # <uchar.h>, UTF-8 locales) in the image.
+# ARCH=amd64 selects the LP64 rootfs and guest.
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO="$HERE/../minix"
-WORK="$HERE/build/test-foot"
-SHOT="$HERE/tests/last-foot.ppm"
+ARCH=${ARCH:-i386}
+case "$ARCH" in
+	i386)
+		WORK="$HERE/build/test-foot"
+		SHOT="$HERE/tests/last-foot.ppm"
+		LOG="$HERE/tests/last-foot-gate.log"
+		MEM=${MEM:-256}
+		;;
+	amd64)
+		WORK="$HERE/build/amd64/test-foot"
+		SHOT="$HERE/tests/last-foot-amd64.ppm"
+		LOG="$HERE/tests/last-foot-gate-amd64.log"
+		MEM=${MEM:-512}
+		;;
+	*) echo "test-foot: unsupported ARCH=$ARCH" >&2; exit 1 ;;
+esac
 rm -rf "$WORK"
 mkdir -p "$WORK/payload/bin"
-"$HERE/stage-payload.sh" "$WORK/payload"
+ARCH="$ARCH" "$HERE/stage-payload.sh" "$WORK/payload"
 cp "$HERE/tests/foot/"*.sh "$WORK/payload/scripts/"
 rm -f "$SHOT"
 TYPE="sendkey t; sendkey o; sendkey u; sendkey c; sendkey h; sendkey spc"
 TYPE="$TYPE; sendkey slash; sendkey t; sendkey m; sendkey p; sendkey slash"
 TYPE="$TYPE; sendkey f; sendkey o; sendkey o; sendkey t; sendkey o; sendkey k"
 TYPE="$TYPE; sendkey ret"
-"$REPO/releasetools/x86_qemu.py" ${IMAGE:+--image "$IMAGE"} \
-	--payload "$WORK/payload" --timeout 1200 \
+"$REPO/releasetools/x86_qemu.py" --arch "$ARCH" ${IMAGE:+--image "$IMAGE"} \
+	--payload "$WORK/payload" --timeout 1200 --mem "$MEM" \
 	--input "openterm=sendkey meta_l-ret" \
 	--input "typecmd=$TYPE" \
 	--input "shot=screendump $SHOT" \
@@ -27,4 +42,4 @@ TYPE="$TYPE; sendkey ret"
 	--cmd 'sh /mnt/scripts/foot.sh' \
 	--expect 'FOOT-OK' \
 	--expect 'HARNESS:DONE:0' \
-	--log "$HERE/tests/last-foot-gate.log"
+	--log "$LOG"

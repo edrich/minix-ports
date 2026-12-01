@@ -9,18 +9,35 @@
 #     running (rc.d/hyprland), checked on a scratch copy of the image.
 # Screendumps: tests/last-desktop.ppm, tests/last-desktop-boot.ppm.
 # IMAGE=<path> overrides the BASE image.  NOPREPARE=1 reuses
-# build/desktop/minix-desktop.img.
+# build/desktop/minix-desktop.img (under build/amd64/ with ARCH=amd64).
+# ARCH=amd64 selects the LP64 rootfs and guest.
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO="$HERE/../minix"
-WORK="$HERE/build/test-desktop"
-IMG="$HERE/build/desktop/minix-desktop.img"
-BOOTDIR=$HERE/../obj.docker.i386/destdir.i386/boot/minix/.temp
-LOG="$HERE/tests/last-desktop-gate.log"
-SHOT="$HERE/tests/last-desktop.ppm"
-SHOT2="$HERE/tests/last-desktop-boot.ppm"
+ARCH=${ARCH:-i386}
+case "$ARCH" in
+	i386)
+		WORK="$HERE/build/test-desktop"
+		IMG="$HERE/build/desktop/minix-desktop.img"
+		BOOTDIR=$HERE/../obj.docker.i386/destdir.i386/boot/minix/.temp
+		LOG="$HERE/tests/last-desktop-gate.log"
+		SHOT="$HERE/tests/last-desktop.ppm"
+		SHOT2="$HERE/tests/last-desktop-boot.ppm"
+		MEM=${MEM:-256}
+		;;
+	amd64)
+		WORK="$HERE/build/amd64/test-desktop"
+		IMG="$HERE/build/amd64/desktop/minix-desktop.img"
+		BOOTDIR=$HERE/../obj.docker.amd64/destdir.amd64/boot/minix/.temp
+		LOG="$HERE/tests/last-desktop-gate-amd64.log"
+		SHOT="$HERE/tests/last-desktop-amd64.ppm"
+		SHOT2="$HERE/tests/last-desktop-boot-amd64.ppm"
+		MEM=${MEM:-512}
+		;;
+	*) echo "test-desktop: unsupported ARCH=$ARCH" >&2; exit 1 ;;
+esac
 
-[ -n "${NOPREPARE:-}" ] && [ -f "$IMG" ] || "$HERE/run-hyprland.sh" prepare
+[ -n "${NOPREPARE:-}" ] && [ -f "$IMG" ] || ARCH="$ARCH" "$HERE/run-hyprland.sh" prepare
 rm -rf "$WORK"; mkdir -p "$WORK/payload/scripts"
 cp "$HERE/tests/desktop/"*.sh "$WORK/payload/scripts/"
 rm -f "$SHOT" "$SHOT2" "$LOG"
@@ -31,8 +48,8 @@ TYPE="$TYPE; sendkey ret"
 rc=0
 boot() {	# <log suffix> <image> <harness args...>
 	l=$1 i=$2; shift 2
-	"$REPO/releasetools/x86_qemu.py" --image "$i" --bootdir "$BOOTDIR" \
-		--payload "$WORK/payload" --net --timeout 900 "$@" \
+	"$REPO/releasetools/x86_qemu.py" --arch "$ARCH" --image "$i" --bootdir "$BOOTDIR" \
+		--payload "$WORK/payload" --net --timeout 900 --mem "$MEM" "$@" \
 		--expect 'HARNESS:DONE:0' --log "$WORK/$l.log" > /dev/null || rc=1
 	cat "$WORK/$l.log" >> "$LOG"
 }

@@ -2,6 +2,7 @@
 # build-port.sh - cross-build one port into rootfs/usr/pkg (guest /usr/pkg).
 #
 #   ./build-port.sh <name> [clean]
+#   ARCH=amd64 ./build-port.sh <name> [clean]
 #
 # Recipe: ports/<name>.sh sets
 #   VERSION, URL (tarball), optional SRCNAME (dir inside the tarball,
@@ -24,11 +25,31 @@ NAME=${1:?usage: build-port.sh <name> [clean]}
 RECIPE="$HERE/ports/$NAME.sh"
 [ -f "$RECIPE" ] || { echo "no recipe $RECIPE" >&2; exit 1; }
 
-TC="$HERE/tc/bin"
+ARCH=${ARCH:-i386}
+case "$ARCH" in
+	i386)
+		TARGET=i586-elf32-minix
+		TC="$HERE/tc/bin"
+		SYSROOT="$HERE/sysroot"
+		DESTDIR="$HERE/rootfs"
+		BUILDROOT="$HERE/build"
+		CPU_FAMILY=x86
+		CPU=i586
+		;;
+	amd64)
+		TARGET=x86_64-elf64-minix
+		TC="$HERE/tc/amd64/bin"
+		SYSROOT="$HERE/sysroot-amd64"
+		DESTDIR="$HERE/rootfs-amd64"
+		BUILDROOT="$HERE/build/amd64"
+		CPU_FAMILY=x86_64
+		CPU=x86_64
+		;;
+	*) echo "build-port: unsupported ARCH=$ARCH" >&2; exit 1 ;;
+esac
 HOST="$HERE/host"		# native build tools (e.g. wayland-scanner)
-SYSROOT="$HERE/sysroot"
-DESTDIR="$HERE/rootfs"
 PREFIX=/usr/pkg
+export ARCH
 export PATH="$HOST/bin:$TC:$PATH"
 
 [ -d "$SYSROOT/usr" ] || "$HERE/mksysroot.sh"
@@ -43,7 +64,7 @@ EXTRA_CFLAGS=
 SRCNAME=${SRCNAME:-$NAME-$VERSION}
 SRC="$HERE/src/$SRCNAME"
 [ "$LOCAL" = yes ] && SRC="$HERE/local/$NAME"
-BUILD="$HERE/build/$NAME"
+BUILD="$BUILDROOT/$NAME"
 
 if [ "${2:-}" = clean ]; then
 	rm -rf "$BUILD"
@@ -64,6 +85,8 @@ fi
 
 mkdir -p "$BUILD"
 sed -e "s|@SYSROOT@|$SYSROOT|g" -e "s|@TC@|$TC|g" \
+	-e "s|@TARGET@|$TARGET|g" -e "s|@CPU_FAMILY@|$CPU_FAMILY|g" \
+	-e "s|@CPU@|$CPU|g" \
 	"$HERE/cross/meson-minix.txt.in" > "$BUILD/meson-minix.txt"
 # EXTRA_CFLAGS (recipe): extra C/C++ compiler flags, e.g. code generation
 # options, appended to c_args/cpp_args of the cross file.  Changing them
@@ -92,13 +115,13 @@ autotools_configure() {
 	if [ ! -f "$BUILD/obj/Makefile" ]; then
 		mkdir -p "$BUILD/obj"
 		(cd "$BUILD/obj" && "$SRC/configure" \
-			--host=i586-elf32-minix --build="$(cc -dumpmachine)" \
+			--host="$TARGET" --build="$(cc -dumpmachine)" \
 			--prefix="$PREFIX" --libdir="$PREFIX/lib" \
-			CC="i586-elf32-minix-gcc --sysroot=$SYSROOT" \
-			CXX="i586-elf32-minix-g++ --sysroot=$SYSROOT" \
+			CC="$TARGET-gcc --sysroot=$SYSROOT" \
+			CXX="$TARGET-g++ --sysroot=$SYSROOT" \
 			CPPFLAGS="-I$SYSROOT$PREFIX/include" \
 			LDFLAGS="-L$SYSROOT$PREFIX/lib -Wl,-rpath,$PREFIX/lib -Wl,-z,noexecstack" \
-			PKG_CONFIG=i586-elf32-minix-pkg-config \
+			PKG_CONFIG="$TARGET-pkg-config" \
 			"$@")
 		fix_libtool "$BUILD/obj/libtool"
 	fi

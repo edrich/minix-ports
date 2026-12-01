@@ -1,11 +1,11 @@
-# meson cross file for i586-elf32-minix (template; build-port.sh fills in
-# @SYSROOT@ and @TC@ and writes build/<port>/meson-minix.txt).
+# meson cross file template; build-port.sh fills in @SYSROOT@, @TC@,
+# @TARGET@, @CPU_FAMILY@ and @CPU@.
 [binaries]
-c = '@TC@/i586-elf32-minix-gcc'
-cpp = '@TC@/i586-elf32-minix-g++'
-ar = '@TC@/i586-elf32-minix-ar'
-strip = '@TC@/i586-elf32-minix-strip'
-pkg-config = '@TC@/i586-elf32-minix-pkg-config'
+c = '@TC@/@TARGET@-gcc'
+cpp = '@TC@/@TARGET@-g++'
+ar = '@TC@/@TARGET@-ar'
+strip = '@TC@/@TARGET@-strip'
+pkg-config = '@TC@/@TARGET@-pkg-config'
 exe_wrapper = []
 
 [built-in options]
@@ -22,6 +22,6 @@ pkg_config_libdir = ['@SYSROOT@/usr/pkg/lib/pkgconfig', '@SYSROOT@/usr/lib/pkgco
 
 [host_machine]
 system = 'minix'
-cpu_family = 'x86'
-cpu = 'i586'
+cpu_family = '@CPU_FAMILY@'
+cpu = '@CPU@'
 endian = 'little'

@@ -5,18 +5,33 @@
 # page (screendump tests/last-links.ppm) and quit from the keyboard.
 # URL=<https url> WANT=<text on that page> choose the page (default
 # example.com).  IMAGE=<path> overrides the image.  Needs network access.
+# ARCH=amd64 selects the LP64 rootfs and guest.
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO="$HERE/../minix"
-WORK="$HERE/build/test-links"
-SHOT="$HERE/tests/last-links.ppm"
+ARCH=${ARCH:-i386}
+case "$ARCH" in
+	i386)
+		WORK="$HERE/build/test-links"
+		SHOT="$HERE/tests/last-links.ppm"
+		LOG="$HERE/tests/last-links-gate.log"
+		MEM=${MEM:-256}
+		;;
+	amd64)
+		WORK="$HERE/build/amd64/test-links"
+		SHOT="$HERE/tests/last-links-amd64.ppm"
+		LOG="$HERE/tests/last-links-gate-amd64.log"
+		MEM=${MEM:-512}
+		;;
+	*) echo "test-links: unsupported ARCH=$ARCH" >&2; exit 1 ;;
+esac
 rm -rf "$WORK"
 mkdir -p "$WORK/payload"
-"$HERE/stage-payload.sh" "$WORK/payload"
+ARCH="$ARCH" "$HERE/stage-payload.sh" "$WORK/payload"
 cp "$HERE/tests/links/"*.sh "$WORK/payload/scripts/"
 rm -f "$SHOT"
-"$REPO/releasetools/x86_qemu.py" ${IMAGE:+--image "$IMAGE"} --net \
-	--payload "$WORK/payload" --timeout 1200 \
+"$REPO/releasetools/x86_qemu.py" --arch "$ARCH" ${IMAGE:+--image "$IMAGE"} --net \
+	--payload "$WORK/payload" --timeout 1200 --mem "$MEM" \
 	--input "openterm=sendkey meta_l-ret" \
 	--input "welcome=sendkey ret" \
 	--input "shot=screendump $SHOT" \
@@ -25,6 +40,6 @@ rm -f "$SHOT"
 	--cmd "${URL:+URL='$URL' }${WANT:+WANT='$WANT' }sh /mnt/scripts/links.sh" \
 	--expect 'LINKS-OK' \
 	--expect 'HARNESS:DONE:0' \
-	--log "$HERE/tests/last-links-gate.log" > /dev/null || rc=$?
-grep -a '^LINKS' "$HERE/tests/last-links-gate.log" | tr -d '\r'
+	--log "$LOG" > /dev/null || rc=$?
+grep -a '^LINKS' "$LOG" | tr -d '\r'
 exit ${rc:-0}

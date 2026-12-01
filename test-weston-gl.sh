@@ -6,20 +6,33 @@
 #     shell; the screendump is checked by tests/checkweston-gl.py.
 # Requires the Phase 4-7 ports with Weston built -Drenderer-gl=true
 # (ports/weston.sh) and a current OS image (IMAGE=<path> overrides the
-# harness default minix_x86.img).
+# harness's architecture-specific default image).
+# ARCH=amd64 selects the LP64 rootfs and guest.
 set -eu
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO="$HERE/../minix"
-WORK="$HERE/build/test-weston-gl"
-SHOT="$HERE/tests/last-weston-gl.ppm"
+ARCH=${ARCH:-i386}
+case "$ARCH" in
+	i386)
+		WORK="$HERE/build/test-weston-gl"
+		SHOT="$HERE/tests/last-weston-gl.ppm"
+		LOG="$HERE/tests/last-weston-gl-gate.log"
+		;;
+	amd64)
+		WORK="$HERE/build/amd64/test-weston-gl"
+		SHOT="$HERE/tests/last-weston-gl-amd64.ppm"
+		LOG="$HERE/tests/last-weston-gl-gate-amd64.log"
+		;;
+	*) echo "test-weston-gl: unsupported ARCH=$ARCH" >&2; exit 1 ;;
+esac
 
 rm -rf "$WORK"
 mkdir -p "$WORK/payload"
-"$HERE/stage-payload.sh" "$WORK/payload"
+ARCH="$ARCH" "$HERE/stage-payload.sh" "$WORK/payload"
 rm -f "$SHOT"
 
-"$REPO/releasetools/x86_qemu.py" ${IMAGE:+--image "$IMAGE"} \
+"$REPO/releasetools/x86_qemu.py" --arch "$ARCH" ${IMAGE:+--image "$IMAGE"} \
 	--payload "$WORK/payload" --timeout 900 \
 	--input "shot=screendump $SHOT" \
 	--cmd 'unset LD_LIBRARY_PATH; cp -Rp /mnt/pkg/* /usr/pkg/ && echo installed' \
@@ -28,6 +41,6 @@ rm -f "$SHOT"
 	--expect 'WESTON-GL-HEADLESS-OK' \
 	--expect 'WESTON-GL-DRM-OK' \
 	--expect 'HARNESS:DONE:0' \
-	--log "$HERE/tests/last-weston-gl-gate.log"
+	--log "$LOG"
 
 python3 -I "$HERE/tests/checkweston-gl.py" "$SHOT"

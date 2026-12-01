@@ -10,11 +10,16 @@
 VERSION=3.5.4
 URL=https://github.com/openssl/openssl/releases/download/openssl-$VERSION/openssl-$VERSION.tar.gz
 
+case "$ARCH" in
+	i386) OPENSSL_TARGET=BSD-x86-elf ;;
+	amd64) OPENSSL_TARGET=BSD-x86_64 ;;
+esac
+
 port_configure() {
 	if [ ! -f "$BUILD/obj/Makefile" ]; then
 		mkdir -p "$BUILD/obj"
-		(cd "$BUILD/obj" && CC=gcc perl "$SRC/Configure" BSD-x86-elf \
-			--cross-compile-prefix=i586-elf32-minix- \
+		(cd "$BUILD/obj" && CC=gcc perl "$SRC/Configure" "$OPENSSL_TARGET" \
+			--cross-compile-prefix="$TARGET-" \
 			--prefix="$PREFIX" --libdir=lib \
 			--openssldir="$PREFIX/etc/ssl" \
 			shared no-threads no-async no-secure-memory no-tests \

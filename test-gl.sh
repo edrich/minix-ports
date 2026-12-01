@@ -7,25 +7,41 @@
 #     frames scanned out with page flips; the last frame is checked from a
 #     screendump (tests/checkgl.py).
 # Requires the Phase 4-7 ports (see README) and a current OS image.
+# Use ARCH=amd64 for the LP64 ports and guest.
 set -eu
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO="$HERE/../minix"
-TC="$HERE/tc/bin/i586-elf32-minix"
-SR="$HERE/sysroot"
-WORK="$HERE/build/test-gl"
+ARCH=${ARCH:-i386}
+case "$ARCH" in
+	i386)
+		TARGET=i586-elf32-minix
+		TC="$HERE/tc/bin/$TARGET"
+		SR="$HERE/sysroot"
+		WORK="$HERE/build/test-gl"
+		LOG="$HERE/tests/last-gl-gate.log"
+		;;
+	amd64)
+		TARGET=x86_64-elf64-minix
+		TC="$HERE/tc/amd64/bin/$TARGET"
+		SR="$HERE/sysroot-amd64"
+		WORK="$HERE/build/amd64/test-gl"
+		LOG="$HERE/tests/last-gl-gate-amd64.log"
+		;;
+	*) echo "test-gl: unsupported ARCH=$ARCH" >&2; exit 1 ;;
+esac
 SHOT="$WORK/gl.ppm"
 
 rm -rf "$WORK"
 mkdir -p "$WORK/payload/bin"
-"$HERE/stage-payload.sh" "$WORK/payload"
+ARCH="$ARCH" "$HERE/stage-payload.sh" "$WORK/payload"
 "$TC-gcc" --sysroot="$SR" -std=gnu99 -O2 -Wall -Wl,-z,noexecstack \
 	-I"$SR/usr/pkg/include" -I"$SR/usr/pkg/include/libdrm" \
 	-o "$WORK/payload/bin/egl-gate" "$HERE/tests/egl-gate.c" \
 	-L"$SR/usr/pkg/lib" -lEGL -lGLESv2 -lgbm -ldrm -lm \
 	-Wl,-rpath,/usr/pkg/lib
 
-"$REPO/releasetools/x86_qemu.py" ${IMAGE:+--image "$IMAGE"} \
+"$REPO/releasetools/x86_qemu.py" --arch "$ARCH" ${IMAGE:+--image "$IMAGE"} \
 	--payload "$WORK/payload" --timeout 900 \
 	--cmd 'unset LD_LIBRARY_PATH; cp -Rp /mnt/pkg/* /usr/pkg/ && cp /mnt/bin/egl-gate /tmp/ && echo installed' \
 	--cmd 'unset LD_LIBRARY_PATH; /tmp/egl-gate surfaceless' \
@@ -36,6 +52,6 @@ mkdir -p "$WORK/payload/bin"
 	--expect 'EGL-DMABUF-OK' \
 	--expect 'HARNESS:DONE:0' \
 	--screendump "$SHOT" \
-	--log "$HERE/tests/last-gl-gate.log"
+	--log "$LOG"
 
 python3 -I "$HERE/tests/checkgl.py" "$SHOT"

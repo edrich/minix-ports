@@ -39,7 +39,9 @@ sleep 3
 WAYLAND_DISPLAY=wayland-1 ${CPRELOAD:+env LD_PRELOAD=$CPRELOAD} \
 	/usr/pkg/bin/weston-simple-egl > $CLOG 2>&1 &
 C=$!
-sleep 14
+# The triangle makes a full Y rotation every 1.8 s.  Do not always take
+# the screenshot 14 s after startup, where it can be exactly edge-on.
+sleep 15
 if [ $B = drm ]; then
 	echo; echo HARNESS:INPUT:shot
 	sleep 3

@@ -2,7 +2,9 @@
 # and build-port.sh (sources come from the upstream tarballs + patches/).
 /build/
 /rootfs/
+/rootfs-amd64/
 /sysroot/
+/sysroot-amd64/
 /tc/
 /host/
 /src/

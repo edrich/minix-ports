@@ -14,6 +14,16 @@
 #include <string.h>
 #include <unistd.h>
 
+#if defined(__x86_64__)
+#define SC_IP sc_rip
+#define SC_SP sc_rsp
+#define SC_BP sc_rbp
+#else
+#define SC_IP sc_eip
+#define SC_SP sc_esp
+#define SC_BP sc_ebp
+#endif
+
 static int
 print_obj(struct dl_phdr_info *info, size_t size, void *data)
 {
@@ -41,17 +51,24 @@ handler(int sig, int code, struct sigcontext *scp)
 		/* Faulting context and the top of its stack: the return
 		 * addresses there locate the caller even when the PC is
 		 * in unmapped memory (frame-pointer walks can skip it). */
-		const unsigned long *sp = (const unsigned long *)scp->sc_esp;
+		const unsigned long *sp = (const unsigned long *)scp->SC_SP;
 		int i;
 
 		n = snprintf(buf, sizeof(buf),
 		    "CRASHMAP eip %#lx esp %#lx ebp %#lx\n",
-		    (unsigned long)scp->sc_eip, (unsigned long)scp->sc_esp,
-		    (unsigned long)scp->sc_ebp);
+		    (unsigned long)scp->SC_IP, (unsigned long)scp->SC_SP,
+		    (unsigned long)scp->SC_BP);
 		write(STDERR_FILENO, buf, n);
+#if defined(__x86_64__)
+		n = snprintf(buf, sizeof(buf),
+		    "CRASHMAP rdi %#lx rsi %#lx rdx %#lx rcx %#lx\n",
+		    scp->sc_rdi, scp->sc_rsi, scp->sc_rdx, scp->sc_rcx);
+		write(STDERR_FILENO, buf, n);
+#endif
 		for (i = 0; i < 24; i += 4) {
 			n = snprintf(buf, sizeof(buf),
-			    "CRASHMAP stack+%02x %#lx %#lx %#lx %#lx\n", i * 4,
+			    "CRASHMAP stack+%02x %#lx %#lx %#lx %#lx\n",
+			    i * (int)sizeof(*sp),
 			    sp[i], sp[i + 1], sp[i + 2], sp[i + 3]);
 			write(STDERR_FILENO, buf, n);
 		}

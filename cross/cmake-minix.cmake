@@ -1,22 +1,33 @@
-# CMake toolchain file for i586-elf32-minix
-# usage: cmake -B build -DCMAKE_TOOLCHAIN_FILE=../minix-ports/cross/cmake-minix.cmake ..
-set(CMAKE_SYSTEM_NAME Minix)
-set(CMAKE_SYSTEM_PROCESSOR i586)
+# CMake toolchain file for MINIX. ARCH=i386 (default) or amd64 selects the
+# target; build-port.sh exports ARCH and puts the matching tools in PATH.
+set(MINIX_PORTS_ROOT ${CMAKE_CURRENT_LIST_DIR}/..)
+get_filename_component(MINIX_PORTS_ROOT ${MINIX_PORTS_ROOT} ABSOLUTE)
+set(MINIX_REPO ${MINIX_PORTS_ROOT}/../minix)
+get_filename_component(MINIX_REPO ${MINIX_REPO} ABSOLUTE)
 
-set(triple i586-elf32-minix)
+set(MINIX_ARCH "$ENV{ARCH}")
+if(MINIX_ARCH STREQUAL "" OR MINIX_ARCH STREQUAL "i386")
+  set(MINIX_ARCH i386)
+  set(CMAKE_SYSTEM_PROCESSOR i586)
+  set(triple i586-elf32-minix)
+  set(CMAKE_SYSROOT ${MINIX_REPO}/../obj.docker.i386/destdir.i386)
+  set(MINIX_ROOTFS ${MINIX_PORTS_ROOT}/rootfs)
+elseif(MINIX_ARCH STREQUAL "amd64")
+  set(CMAKE_SYSTEM_PROCESSOR x86_64)
+  set(triple x86_64-elf64-minix)
+  set(CMAKE_SYSROOT ${MINIX_REPO}/../obj.docker.amd64/destdir.amd64)
+  set(MINIX_ROOTFS ${MINIX_PORTS_ROOT}/rootfs-amd64)
+else()
+  message(FATAL_ERROR "Unsupported MINIX ARCH=${MINIX_ARCH}")
+endif()
+
+set(CMAKE_SYSTEM_NAME Minix)
 set(CMAKE_C_COMPILER   ${triple}-gcc)
 set(CMAKE_CXX_COMPILER ${triple}-g++)
 set(CMAKE_AR           ${triple}-ar)
 set(CMAKE_RANLIB       ${triple}-ranlib)
 
-# Point at the MINIX destdir sysroot (adjust if the repo lives elsewhere).
-set(MINIX_PORTS_ROOT ${CMAKE_CURRENT_LIST_DIR}/..)
-get_filename_component(MINIX_PORTS_ROOT ${MINIX_PORTS_ROOT} ABSOLUTE)
-set(MINIX_REPO ${MINIX_PORTS_ROOT}/../minix)
-get_filename_component(MINIX_REPO ${MINIX_REPO} ABSOLUTE)
-set(CMAKE_SYSROOT ${MINIX_REPO}/../obj.docker.i386/destdir.i386)
-
-set(CMAKE_FIND_ROOT_PATH ${CMAKE_SYSROOT} ${MINIX_PORTS_ROOT}/rootfs)
+set(CMAKE_FIND_ROOT_PATH ${CMAKE_SYSROOT} ${MINIX_ROOTFS})
 set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
 set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
 set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)

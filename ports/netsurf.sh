@@ -16,10 +16,10 @@ ns_make() {	# <dir> <target...>
 	# rpath-link for the libraries that shared ones need (libffi under
 	# libwayland-client, libgcc_s under libssl)
 	LDFLAGS="-L$SYSROOT$PREFIX/lib -Wl,-rpath,$PREFIX/lib -Wl,-rpath-link,$SYSROOT$PREFIX/lib -Wl,-z,noexecstack" \
-	make -C "$BUILD/obj/$_d" -j"$(nproc)" HOST=i586-elf32-minix \
+	make -C "$BUILD/obj/$_d" -j"$(nproc)" HOST="$TARGET" \
 		BUILD="$(cc -dumpmachine)" PREFIX="$PREFIX" DESTDIR="$DESTDIR" \
-		PKGCONFIG=i586-elf32-minix-pkg-config \
-		PKG_CONFIG=i586-elf32-minix-pkg-config \
+		PKGCONFIG="$TARGET-pkg-config" \
+		PKG_CONFIG="$TARGET-pkg-config" \
 		NSSHARED="$BUILD/obj/buildsystem" Q= \
 		BUILD_LIBPNG_CFLAGS="-I$HOST/include" \
 		BUILD_LIBPNG_LDFLAGS="-L$HOST/lib -lpng16 -lz -lm" \
@@ -29,7 +29,7 @@ port_configure() {
 	# in-tree build on a copy; -u: edits in src/ reach the copy
 	mkdir -p "$BUILD/obj"
 	cp -au "$SRC/." "$BUILD/obj/"
-	_x="$HERE/rootfs/usr/pkg/share/wayland-protocols/stable/xdg-shell/xdg-shell.xml"
+	_x="$DESTDIR/usr/pkg/share/wayland-protocols/stable/xdg-shell/xdg-shell.xml"
 	_d="$BUILD/obj/libnsfb/src/surface"
 	[ -f "$_d/xdg-shell-protocol.c" ] || {
 		wayland-scanner client-header "$_x" "$_d/xdg-shell-client-protocol.h"
@@ -75,8 +75,8 @@ override NETSURF_USE_CURL := YES
 override NETSURF_USE_OPENSSL := YES
 override NETSURF_USE_DUKTAPE := YES
 CFG
-	ns_make netsurf TARGET=framebuffer CC=i586-elf32-minix-gcc
+	ns_make netsurf TARGET=framebuffer CC="$TARGET-gcc"
 }
 port_install() {
-	ns_make netsurf TARGET=framebuffer CC=i586-elf32-minix-gcc install
+	ns_make netsurf TARGET=framebuffer CC="$TARGET-gcc" install
 }

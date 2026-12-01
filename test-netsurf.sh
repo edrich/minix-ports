@@ -6,15 +6,30 @@
 # checks NetSurf's log and hyprctl; this script checks the screendumps
 # (tests/last-netsurf-{a,b,c,r,n}.ppm) for the pages' background colours.
 # NONET=1 skips the https part.  IMAGE=<path> overrides the image.
+# ARCH=amd64 selects the LP64 rootfs and guest.
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO="$HERE/../minix"
-WORK="$HERE/build/test-netsurf"
-SHOT="$HERE/tests/last-netsurf"
+ARCH=${ARCH:-i386}
+case "$ARCH" in
+	i386)
+		WORK="$HERE/build/test-netsurf"
+		SHOT="$HERE/tests/last-netsurf"
+		LOG="$HERE/tests/last-netsurf-gate.log"
+		MEM=${MEM:-256}
+		;;
+	amd64)
+		WORK="$HERE/build/amd64/test-netsurf"
+		SHOT="$HERE/tests/last-netsurf-amd64"
+		LOG="$HERE/tests/last-netsurf-gate-amd64.log"
+		MEM=${MEM:-512}
+		;;
+	*) echo "test-netsurf: unsupported ARCH=$ARCH" >&2; exit 1 ;;
+esac
 NETURL=${NETURL:-https://example.com/}
 rm -rf "$WORK"
 mkdir -p "$WORK/payload/nsw"
-"$HERE/stage-payload.sh" "$WORK/payload"
+ARCH="$ARCH" "$HERE/stage-payload.sh" "$WORK/payload"
 cp "$HERE/tests/netsurf/"*.sh "$WORK/payload/scripts/"
 rm -f "$SHOT"-*.ppm
 
@@ -61,8 +76,8 @@ net=--net; [ "${NONET:-0}" = 1 ] && net=
 # The picture: window at 11,11 (gap 8 + border 3), toolbar 30 high, body
 # margin 8 -> the image covers about 19..473 x 49..347.  URL bar: right of
 # the five toolbar buttons.
-"$REPO/releasetools/x86_qemu.py" ${IMAGE:+--image "$IMAGE"} $net \
-	--payload "$WORK/payload" --timeout 1500 \
+"$REPO/releasetools/x86_qemu.py" --arch "$ARCH" ${IMAGE:+--image "$IMAGE"} $net \
+	--payload "$WORK/payload" --timeout 1500 --mem "$MEM" \
 	--input "home=$(move -1400 -1400)" \
 	--input "tolink=$(move 240 200)" \
 	--input "click=mouse_button 1; sleep 0.2; mouse_button 0" \
@@ -78,8 +93,8 @@ net=--net; [ "${NONET:-0}" = 1 ] && net=
 	--cmd "NONET=${NONET:-0} NETURL=$NETURL sh /mnt/scripts/netsurf.sh" \
 	--expect 'NETSURF-OK' \
 	--expect 'HARNESS:DONE:0' \
-	--log "$HERE/tests/last-netsurf-gate.log" > /dev/null || rc=$?
-grep -a '^NETSURF' "$HERE/tests/last-netsurf-gate.log" | tr -d '\r'
+	--log "$LOG" > /dev/null || rc=$?
+grep -a '^NETSURF' "$LOG" | tr -d '\r'
 
 # Screendumps: share of pixels close to a colour (PPM P6, 8 bit).
 share() {	# <file> <r> <g> <b>

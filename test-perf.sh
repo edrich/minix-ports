@@ -3,38 +3,57 @@
 # compositor operations (tests/glbench.c) and weston-simple-egl's fps in
 # Hyprland, tiled (full-screen client) and as a 250x250 floating window.
 # Prints the PERF/GLBENCH lines; log in tests/last-perf.log.
+# ARCH=amd64 selects the LP64 rootfs and guest.
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO="$HERE/../minix"
-SR="$HERE/sysroot"
-TC="$HERE/tc/bin/i586-elf32-minix"
-WORK="$HERE/build/test-perf"
+ARCH=${ARCH:-i386}
+case "$ARCH" in
+	i386)
+		SR="$HERE/sysroot"
+		TC="$HERE/tc/bin/i586-elf32-minix"
+		WORK="$HERE/build/test-perf"
+		LOG="$HERE/tests/last-perf.log"
+		REPORT="$HERE/tests/last-sprof.txt"
+		MEM=${MEM:-256}
+		;;
+	amd64)
+		SR="$HERE/sysroot-amd64"
+		TC="$HERE/tc/amd64/bin/x86_64-elf64-minix"
+		WORK="$HERE/build/amd64/test-perf"
+		LOG="$HERE/tests/last-perf-amd64.log"
+		REPORT="$HERE/tests/last-sprof-amd64.txt"
+		MEM=${MEM:-512}
+		;;
+	*) echo "test-perf: unsupported ARCH=$ARCH" >&2; exit 1 ;;
+esac
 rm -rf "$WORK"; mkdir -p "$WORK/payload/bin"
-"$HERE/stage-payload.sh" "$WORK/payload"
+ARCH="$ARCH" "$HERE/stage-payload.sh" "$WORK/payload"
 cp "$HERE"/tests/perf/*.sh "$WORK/payload/scripts/"
 "$TC-gcc" --sysroot="$SR" -std=gnu99 -O2 -Wall -Wl,-z,noexecstack \
 	${GLBENCH_CFLAGS:-} -I"$SR/usr/pkg/include" \
 	-o "$WORK/payload/bin/glbench" "$HERE/tests/glbench.c" \
 	-L"$SR/usr/pkg/lib" -lEGL -lGLESv2 -Wl,-rpath,/usr/pkg/lib
 # SPROF=1: profile Hyprland and its clients (tests/sprof.c), results
-# resolved by tests/sprof-report.py into tests/last-sprof.txt.
+# resolved by tests/sprof-report.py into tests/last-sprof.txt (with an
+# -amd64 suffix for ARCH=amd64).
 "$TC-gcc" --sysroot="$SR" -shared -fPIC -O1 -static-libgcc \
 	-o "$WORK/payload/bin/sprof.so" "$HERE/tests/sprof.c"
-"$REPO/releasetools/x86_qemu.py" ${IMAGE:+--image "$IMAGE"} \
-	--payload "$WORK/payload" --timeout 1500 \
+"$REPO/releasetools/x86_qemu.py" --arch "$ARCH" ${IMAGE:+--image "$IMAGE"} \
+	--payload "$WORK/payload" --timeout 1500 --mem "$MEM" \
 	--cmd 'cp -Rp /mnt/pkg/* /usr/pkg/ && echo installed' \
 	--cmd 'unset LD_LIBRARY_PATH; /mnt/bin/glbench 1024 768 20' \
 	--cmd 'unset LD_LIBRARY_PATH; /mnt/bin/glbench 250 250 100' \
 	--cmd "${SPROF:+SPROF=1 }sh /mnt/scripts/hypr-fps.sh tiled" \
 	--cmd 'sh /mnt/scripts/hypr-fps.sh float250 "windowrule = float,title:^(simple-egl)$" "windowrule = size 250 250,title:^(simple-egl)$"' \
-	--log "$HERE/tests/last-perf.log" > /dev/null || true
-grep -aE '^(GLBENCH|PERF)' "$HERE/tests/last-perf.log" | grep -v 'cmd\|HARNESS'
+	--log "$LOG" > /dev/null || true
+grep -aE '^(GLBENCH|PERF)' "$LOG" | grep -v 'cmd\|HARNESS'
 if [ -n "${SPROF:-}" ]; then
 	rm -rf "$WORK/sprof"; mkdir -p "$WORK/sprof"
 	awk -v d="$WORK/sprof" '{sub(/\r$/, "")} /^SPROFFILE /{f=d "/" substr($2, 6); next}
 	    /^SPROFEND/{f=""; next} f && /^SPROF /{print > f}' \
-	    "$HERE/tests/last-perf.log"
-	python3 -I "$HERE/tests/sprof-report.py" --top=25 "$WORK"/sprof/sprof.* \
-	    > "$HERE/tests/last-sprof.txt"
-	echo "profile: tests/last-sprof.txt"
+	    "$LOG"
+	ARCH="$ARCH" python3 -I "$HERE/tests/sprof-report.py" --top=25 "$WORK"/sprof/sprof.* \
+	    > "$REPORT"
+	echo "profile: $REPORT"
 fi

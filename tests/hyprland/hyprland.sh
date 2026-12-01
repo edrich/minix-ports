@@ -36,7 +36,7 @@ misc {
     disable_hyprland_logo = true
     disable_splash_rendering = true
 }
-exec-once = /usr/pkg/bin/weston-simple-egl > $CLOG 2>&1
+exec-once = ${CPRELOAD:+env LD_PRELOAD=$CPRELOAD} /usr/pkg/bin/weston-simple-egl > $CLOG 2>&1
 CFG
 stop() {
 	kill -$2 $1 2>/dev/null

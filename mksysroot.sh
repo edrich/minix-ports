@@ -10,14 +10,26 @@
 # into the OS destdir itself: build.sh's release flist check rejects files
 # that are not in distrib/sets/lists.
 #
-# Env: MINIX_SYSROOT (default ../obj.docker.i386/destdir.i386)
+# Env: ARCH=i386|amd64 (default i386), MINIX_SYSROOT (default the
+# corresponding ../obj.docker.*/destdir.*)
 
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
-OS=${MINIX_SYSROOT:-$HERE/../obj.docker.i386/destdir.i386}
+ARCH=${ARCH:-i386}
+case "$ARCH" in
+	i386)
+		OS=${MINIX_SYSROOT:-$HERE/../obj.docker.i386/destdir.i386}
+		SR="$HERE/sysroot"
+		RFS="$HERE/rootfs"
+		;;
+	amd64)
+		OS=${MINIX_SYSROOT:-$HERE/../obj.docker.amd64/destdir.amd64}
+		SR="$HERE/sysroot-amd64"
+		RFS="$HERE/rootfs-amd64"
+		;;
+	*) echo "mksysroot: unsupported ARCH=$ARCH" >&2; exit 1 ;;
+esac
 OS=$(cd "$OS" && pwd)
-SR="$HERE/sysroot"
-RFS="$HERE/rootfs"
 
 mkdir -p "$RFS/usr/pkg"
 rm -rf "$SR"

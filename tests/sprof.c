@@ -24,6 +24,12 @@
 
 #define SLOTS	65536			/* power of two */
 
+#if defined(__x86_64__)
+#define SC_IP	sc_rip
+#else
+#define SC_IP	sc_eip
+#endif
+
 static volatile uintptr_t pcs[SLOTS];
 static volatile unsigned int counts[SLOTS];
 static volatile unsigned int total, lost;
@@ -38,7 +44,7 @@ on_prof(int sig, int code, struct sigcontext *scp)
 	(void)sig; (void)code;
 	if (scp == NULL)
 		return;
-	pc = (uintptr_t)scp->sc_eip;
+	pc = (uintptr_t)scp->SC_IP;
 	h = (unsigned int)(pc * 2654435761u) & (SLOTS - 1);
 	for (i = 0; i < 64; i++, h = (h + 1) & (SLOTS - 1)) {
 		if (pcs[h] == pc) {

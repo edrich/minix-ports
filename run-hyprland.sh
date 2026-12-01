@@ -8,7 +8,8 @@
 #     (desktop/install.sh: start-hyprland, /etc/rc.d/hyprland, the desktop
 #     user "desk", DHCP on em0), using the headless harness with --persist.  Redone
 #     whenever the base image, rootfs/usr/pkg or desktop/ is newer than the
-#     desktop image.
+#     desktop image.  ARCH=amd64 uses minix_amd64.img, rootfs-amd64 and
+#     build/amd64/desktop instead.
 #  2. Boot it: serial console (root login, no password) in this terminal,
 #     screen on VNC 127.0.0.1:5901 (a viewer is started if one is found).
 #     In the guest: `start-hyprland` (runs Hyprland as "desk"), then
@@ -16,7 +17,8 @@
 #     `start-hyprland enable` (with PERSIST=1) starts it at every boot.
 #     Leave with `poweroff`, or Ctrl-A x.
 #
-# Env: IMAGE=<base image>  MEM=<MB, default 256>  VNC=<display, default 1>
+# Env: ARCH=i386|amd64  IMAGE=<base image>  VNC=<display, default 1>
+#      MEM=<MB, default 256 on i386, 512 on amd64>
 #      PERSIST=1 (keep guest changes; default snapshot - crashed
 #      compositors' core dumps otherwise fill the root fs)
 #      NOVIEWER=1 (do not start a VNC viewer)
@@ -27,18 +29,35 @@ set -eu
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../minix" && pwd)
-BASE=${IMAGE:-$REPO/minix_x86.img}
-WORK=$HERE/build/desktop
+ARCH=${ARCH:-i386}
+case "$ARCH" in
+	i386)
+		BASE=${IMAGE:-$REPO/minix_x86.img}
+		ROOTFS=$HERE/rootfs
+		WORK=$HERE/build/desktop
+		BOOTDIR=$HERE/../obj.docker.i386/destdir.i386/boot/minix/.temp
+		[ -d "$BOOTDIR" ] || BOOTDIR=$HERE/../obj.i386/destdir.i386/boot/minix/.temp
+		MEM=${MEM:-256}
+		QEMU=qemu-system-i386
+		;;
+	amd64)
+		BASE=${IMAGE:-$REPO/minix_amd64.img}
+		ROOTFS=$HERE/rootfs-amd64
+		WORK=$HERE/build/amd64/desktop
+		BOOTDIR=$HERE/../obj.docker.amd64/destdir.amd64/boot/minix/.temp
+		[ -d "$BOOTDIR" ] || BOOTDIR=$HERE/../obj.amd64/destdir.amd64/boot/minix/.temp
+		MEM=${MEM:-512}
+		QEMU=qemu-system-x86_64
+		;;
+	*) echo "run-hyprland: unsupported ARCH=$ARCH" >&2; exit 1 ;;
+esac
 IMG=$WORK/minix-desktop.img
-BOOTDIR=$HERE/../obj.docker.i386/destdir.i386/boot/minix/.temp
-[ -d "$BOOTDIR" ] || BOOTDIR=$HERE/../obj.i386/destdir.i386/boot/minix/.temp
-MEM=${MEM:-256}
 VNC=${VNC:-1}
 
 stale() {
 	[ ! -f "$IMG" ] && return 0
 	[ "$BASE" -nt "$IMG" ] && return 0
-	[ -n "$(find "$HERE/rootfs/usr/pkg" "$HERE/desktop" -newer "$IMG" 2>/dev/null | head -1)" ]
+	[ -n "$(find "$ROOTFS/usr/pkg" "$HERE/desktop" -newer "$IMG" 2>/dev/null | head -1)" ]
 }
 
 prepare() {
@@ -46,11 +65,11 @@ prepare() {
 	mkdir -p "$WORK"
 	rm -rf "$WORK/payload" "$IMG.tmp"
 	mkdir -p "$WORK/payload"
-	"$HERE/stage-payload.sh" "$WORK/payload"
+	ARCH="$ARCH" "$HERE/stage-payload.sh" "$WORK/payload"
 	cp "$HERE"/desktop/* "$WORK/payload/scripts/"
 	cp --sparse=always "$BASE" "$IMG.tmp"
-	"$REPO/releasetools/x86_qemu.py" --image "$IMG.tmp" --bootdir "$BOOTDIR" \
-		--persist --payload "$WORK/payload" --timeout 900 \
+	"$REPO/releasetools/x86_qemu.py" --arch "$ARCH" --image "$IMG.tmp" --bootdir "$BOOTDIR" \
+		--persist --payload "$WORK/payload" --timeout 900 --mem "$MEM" \
 		--cmd 'cp -Rp /mnt/pkg/* /usr/pkg/ && echo installed' \
 		--cmd 'sh /mnt/scripts/install.sh' \
 		--cmd 'df' \
@@ -87,7 +106,7 @@ cd "$BOOTDIR"
 net="-netdev user,id=net0 -device e1000,netdev=net0"
 [ -n "${NONET:-}" ] && net=
 accel=tcg; [ -r /dev/kvm ] && [ -w /dev/kvm ] && accel=kvm
-exec qemu-system-i386 -machine pc -accel $accel -m "$MEM" -vga std \
+exec "$QEMU" -machine pc -accel $accel -m "$MEM" -vga std \
 	-display none -vnc 127.0.0.1:$VNC -no-reboot \
 	-serial mon:stdio \
 	-kernel kernel -initrd "$mods" \

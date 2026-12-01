@@ -7,9 +7,9 @@ URL=https://github.com/madler/zlib/releases/download/v$VERSION/zlib-$VERSION.tar
 port_configure() {
 	if [ ! -f "$BUILD/obj/Makefile" ]; then
 		mkdir -p "$BUILD/obj"
-		(cd "$BUILD/obj" && CHOST=i586-elf32-minix \
-			CC="i586-elf32-minix-gcc --sysroot=$SYSROOT" \
-			LDSHARED="i586-elf32-minix-gcc --sysroot=$SYSROOT -shared -Wl,-soname,libz.so.1 -Wl,-z,noexecstack" \
+		(cd "$BUILD/obj" && CHOST="$TARGET" \
+			CC="$TARGET-gcc --sysroot=$SYSROOT" \
+			LDSHARED="$TARGET-gcc --sysroot=$SYSROOT -shared -Wl,-soname,libz.so.1 -Wl,-z,noexecstack" \
 			"$SRC/configure" --prefix="$PREFIX")
 	fi
 }

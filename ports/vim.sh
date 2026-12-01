@@ -23,12 +23,12 @@ port_configure() {
 		vim_cv_timer_create=no vim_cv_timer_create_with_lrt=no \
 		vim_cv_uname_output=Minix \
 		ac_cv_small_wchar_t=no ac_cv_sizeof_int=4 \
-		./configure --host=i586-elf32-minix --build="$(cc -dumpmachine)" \
+		./configure --host="$TARGET" --build="$(cc -dumpmachine)" \
 			--prefix="$PREFIX" \
-			CC="i586-elf32-minix-gcc --sysroot=$SYSROOT" \
+			CC="$TARGET-gcc --sysroot=$SYSROOT" \
 			CPPFLAGS="-I$SYSROOT$PREFIX/include" \
 			LDFLAGS="-L$SYSROOT$PREFIX/lib -Wl,-rpath,$PREFIX/lib -Wl,-z,noexecstack" \
-			STRIP=i586-elf32-minix-strip \
+			STRIP="$TARGET-strip" \
 			--with-features=huge --with-tlib=terminfo \
 			--enable-gui=no --without-x --disable-nls \
 			--disable-gpm --disable-sysmouse --disable-selinux --disable-xattr \
