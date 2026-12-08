@@ -1,0 +1,25 @@
+{
+  "layer": "top",
+  "position": "top",
+  "height": 32,
+  "spacing": 4,
+  "gtk-layer-shell": true,
+  "modules-left": [
+    "wlr/workspaces"
+  ],
+  "modules-center": [],
+  "modules-right": [
+    "clock"
+  ],
+  "wlr/workspaces": {
+    "format": "{name}",
+    "all-outputs": true,
+    "active-only": false,
+    "sort-by-number": true
+  },
+  "clock": {
+    "format": "{:%a %d %b  %H:%M}",
+    "interval": 60,
+    "tooltip": false
+  }
+}

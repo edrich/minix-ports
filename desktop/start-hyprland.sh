@@ -12,8 +12,10 @@
 # Root hands over to the desktop user ($HYPRLAND_USER, default "desk", made
 # by run-hyprland.sh; member of group operator for /dev/drm0 and
 # /dev/input/event*) when that user exists; HYPRLAND_USER=root keeps root.
-# Log: /tmp/hyprland-<user>.out.  Config: ~/.config/hypr/hyprland.conf,
-# written on first start.
+# Logs: /tmp/hyprland-<user>.out, /tmp/swaybg.log and /tmp/waybar.log.
+# Config: ~/.config/hypr/hyprland.conf, written on first start.  The default
+# session includes swaybg (desktop/wallpaper.png) and Waybar (desktop/
+# waybar.json + waybar.css), installed under /usr/pkg/share/minix-desktop.
 #
 # Keys (MOD = SUPER or ALT; ALT for when the host eats SUPER):
 #   MOD+Return  foot terminal        MOD+Q        close window
@@ -112,6 +114,8 @@ misc {
     disable_hyprland_logo = true
     disable_splash_rendering = true
 }
+exec-once = /usr/pkg/bin/swaybg -i /usr/pkg/share/minix-desktop/wallpaper.png -m fill > /tmp/swaybg.log 2>&1
+exec-once = /usr/pkg/bin/waybar -c /usr/pkg/share/minix-desktop/waybar.json -s /usr/pkg/share/minix-desktop/waybar.css > /tmp/waybar.log 2>&1
 CFG
 	for m in SUPER ALT; do
 		cat <<CFG
@@ -135,6 +139,12 @@ CFG
 	done
 	} > $CONF
 	echo "wrote default config $CONF"
+else
+	# Upgrade configurations created before the desktop shell was added.
+	grep -q '^exec-once = /usr/pkg/bin/swaybg ' $CONF ||
+	    echo 'exec-once = /usr/pkg/bin/swaybg -i /usr/pkg/share/minix-desktop/wallpaper.png -m fill > /tmp/swaybg.log 2>&1' >> $CONF
+	grep -q '^exec-once = /usr/pkg/bin/waybar ' $CONF ||
+	    echo 'exec-once = /usr/pkg/bin/waybar -c /usr/pkg/share/minix-desktop/waybar.json -s /usr/pkg/share/minix-desktop/waybar.css > /tmp/waybar.log 2>&1' >> $CONF
 fi
 
 flags=; [ "$(id -u)" = 0 ] && flags=--i-am-really-stupid

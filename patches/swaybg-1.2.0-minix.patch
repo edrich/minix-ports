@@ -1,0 +1,9 @@
+--- a/meson.build
++++ b/meson.build
+@@ -25,7 +25,7 @@ endif
+ cc = meson.get_compiler('c')
+-rt = cc.find_library('rt')
++rt = cc.find_library('rt', required: false)
+ 
+ wayland_client = dependency('wayland-client')
+ wayland_protos = dependency('wayland-protocols', version: '>=1.14')

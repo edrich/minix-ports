@@ -1,0 +1,17 @@
+diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/gio/glocalfile.c b/gio/glocalfile.c
+--- a/gio/glocalfile.c	2024-05-08 19:53:54.000000000 +0200
++++ b/gio/glocalfile.c	2026-12-01 20:34:21.653399421 +0200
+@@ -2686,6 +2686,13 @@
+ 
+ /* Here is the GLocalFile implementation of g_file_measure_disk_usage().
+  *
++ * MINIX declares AT_FDCWD but does not implement openat()/fstatat();
++ * use the filename-based implementation below.
++ */
++#ifdef __minix
++#undef AT_FDCWD
++#endif
++/*
+  * If available, we use fopenat() in preference to filenames for
+  * efficiency and safety reasons.  We know that fopenat() is available
+  * based on if AT_FDCWD is defined.  POSIX guarantees that this will be

@@ -1,0 +1,54 @@
+diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/pango/pangofc-fontmap.c b/pango/pangofc-fontmap.c
+--- a/pango/pangofc-fontmap.c	2024-03-31 09:58:26.000000000 +0000
++++ b/pango/pangofc-fontmap.c	2026-12-08 08:29:26.437231950 +0000
+@@ -1007,8 +1007,15 @@
+   g_mutex_init (&pats->mutex);
+   g_cond_init (&pats->cond);
+ 
++#ifdef __minix
++  /* libmthread is cooperative: the GUI event loop can block while
++   * fontconfig work is still queued. Complete it before returning. */
++  match_in_thread (thread_data_new (FC_MATCH, pats));
++  sort_in_thread (thread_data_new (FC_SORT, pats));
++#else
+   g_async_queue_push (fontmap->priv->queue, thread_data_new (FC_MATCH, pats));
+   g_async_queue_push (fontmap->priv->queue, thread_data_new (FC_SORT, pats));
++#endif
+ 
+   g_hash_table_insert (fontmap->priv->patterns_hash, pats->pattern, pats);
+ 
+@@ -1458,6 +1465,16 @@
+ static void
+ start_fontconfig_thread (PangoFcFontMap *fcfontmap)
+ {
++#ifdef __minix
++  g_mutex_lock (&fc_init_mutex);
++  if (fc_initialized == DEFAULT_CONFIG_NOT_INITIALIZED)
++    {
++      FcInit ();
++      fc_initialized = DEFAULT_CONFIG_INITIALIZED;
++      g_cond_broadcast (&fc_init_cond);
++    }
++  g_mutex_unlock (&fc_init_mutex);
++#else
+   GThread *thread;
+ 
+   g_mutex_lock (&fc_init_mutex);
+@@ -1473,6 +1490,7 @@
+     }
+ 
+   g_mutex_unlock (&fc_init_mutex);
++#endif
+ }
+ 
+ static void
+@@ -1563,7 +1581,9 @@
+   priv->n_families = -1;
+   priv->families = NULL;
+ 
++#ifndef __minix
+   g_async_queue_push (fcfontmap->priv->queue, thread_data_new (FC_END, NULL));
++#endif
+ 
+   g_async_queue_unref (priv->queue);
+   priv->queue = NULL;

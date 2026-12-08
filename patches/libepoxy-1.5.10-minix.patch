@@ -1,0 +1,23 @@
+diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/meson.build b/meson.build
+--- a/meson.build	2022-02-17 14:56:12.000000000 +0200
++++ b/meson.build	2026-12-01 20:33:25.029268435 +0200
+@@ -163,6 +163,7 @@
+ endif
+ 
+ # Dependencies
++threads_dep = dependency('threads')
+ dl_dep = cc.find_library('dl', required: false)
+ gl_dep = dependency('gl', required: false)
+ egl_dep = dependency('egl', required: false)
+diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/src/meson.build b/src/meson.build
+--- a/src/meson.build	2022-02-17 14:56:12.000000000 +0200
++++ b/src/meson.build	2026-12-01 20:33:25.029268435 +0200
+@@ -55,7 +55,7 @@
+ # Maintain compatibility with autotools; see: https://github.com/anholt/libepoxy/issues/108
+ darwin_versions = [1, '1.0']
+ 
+-epoxy_deps = [ dl_dep, ]
++epoxy_deps = [ dl_dep, threads_dep, ]
+ if host_system == 'windows'
+   epoxy_deps += [ opengl32_dep, gdi32_dep ]
+ endif

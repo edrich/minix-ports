@@ -56,17 +56,17 @@ git clone https://github.com/edrich/minix-ports.git
   `libffi` 3.4.6, `wayland` 1.23.1, `wayland-protocols` 1.38, `pixman`
   0.43.4, `xkeyboard-config` 2.43 (data), `libxkbcommon` 1.7.0.  Build
   order: libdrm; libffi, wayland, wayland-protocols, pixman,
-  xkeyboard-config, libxkbcommon.
+  xkeyboard-config, libxml2, libxkbcommon.
 - `local/<name>/` — MINIX-specific code built like a port (recipe sets
   `LOCAL=yes`, no download/patch): `libudev-minix`, the libudev API over
   a static view of MINIX devices (`/dev/input/event*` from the input
   server, `/dev/drm0` as drm `card0` with a PCI parent), no hotplug.
 - Ports so far (`ports/*.sh`, in build order): libdrm; libffi, wayland,
-  wayland-protocols, pixman, xkeyboard-config, libxkbcommon (Phase 4);
+  wayland-protocols, pixman, xkeyboard-config, libxml2, libxkbcommon (Phase 4);
   libevdev (also installs `<linux/input.h>` & co. into /usr/pkg/include),
   mtdev, libudev-minix, libinput, libseat (noop backend only) (Phase 5);
   os-pc (pkg-config files for the OS's expat and zlib), libpng, freetype,
-  fontconfig, cairo, dejavu-fonts, libdisplay-info, weston (Phase 6);
+  fontconfig, pcre2, glib, cairo, dejavu-fonts, libdisplay-info, weston (Phase 6);
   mesa 24.0.9 (Phase 7: softpipe, EGL wayland/surfaceless/GBM, GLES2,
   GBM with the DRI backend, kms_swrast over /dev/drm0 dumb buffers; the
   recipe puts /opt/py, the container's python with mako, first in PATH).
@@ -125,15 +125,15 @@ git clone https://github.com/edrich/minix-ports.git
 
 ## amd64 toolchain and Wayland stack
 
-The `feature/x86_64` MINIX branch provides the LP64 OS sysroot and boot
-image. From a `minix-dev` container, build and test the matching modern
-toolchain and foundational Wayland stack with:
+MINIX `master` provides the LP64 OS sysroot and boot image. From a
+`minix-dev` container, build and test the matching modern toolchain and
+foundational Wayland stack with:
 
 ```
 ARCH=amd64 ./build-toolchain.sh
 ARCH=amd64 ./mksysroot.sh
 ARCH=amd64 ./test-toolchain.sh
-for p in libffi wayland wayland-protocols pixman xkeyboard-config libxkbcommon; do
+for p in libffi wayland wayland-protocols pixman xkeyboard-config libxml2 libxkbcommon; do
     ARCH=amd64 ./build-port.sh $p || exit
 done
 ARCH=amd64 ./test-wayland.sh
@@ -142,7 +142,7 @@ ARCH=amd64 ./test-drm.sh
 ARCH=amd64 ./build-port.sh mesa
 ARCH=amd64 ./test-gl.sh
 for p in libevdev mtdev libudev-minix libinput libseat wlroots \
-    os-pc libpng freetype fontconfig cairo dejavu-fonts libdisplay-info weston; do
+    os-pc libpng freetype fontconfig pcre2 glib cairo dejavu-fonts libdisplay-info weston; do
     ARCH=amd64 ./build-port.sh $p || exit
 done
 ARCH=amd64 ./test-input.sh
@@ -154,7 +154,12 @@ ARCH=amd64 ./test-hyprland.sh
 for p in tllist fcft foot zlib openssl curl git vim links libjpeg-turbo netsurf; do
     ARCH=amd64 ./build-port.sh $p || exit
 done
-for t in blit foot mouse git vim links netsurf desktop; do
+# Desktop shell dependencies (see below for upgrading an existing build).
+for p in fribidi harfbuzz pango atk libepoxy gdk-pixbuf gtk3 libsigc++ \
+    glibmm cairomm pangomm gtkmm gtk-layer-shell fmt spdlog jsoncpp swaybg waybar; do
+    ARCH=amd64 ./build-port.sh $p || exit
+done
+for t in blit foot mouse git vim links netsurf desktop desktop-shell; do
     ARCH=amd64 ./test-$t.sh || exit
 done
 ARCH=amd64 SPROF=1 ./test-perf.sh
@@ -311,6 +316,7 @@ ARCH=amd64 ./run-hyprland.sh # amd64: build/amd64/desktop/, 512 MB default
   minix# start-hyprland enable      # start at boot (use PERSIST=1)
 ./test-desktop.sh           # gate: session as desk, foot, autostart at boot
 ARCH=amd64 ./test-desktop.sh
+ARCH=amd64 NOPREPARE=1 ./test-desktop-shell.sh
 ./test-hyprland.sh ./test-foot.sh ./test-mouse.sh ./test-blit.sh
 ```
 
@@ -327,3 +333,49 @@ ARCH=amd64 ./test-desktop.sh
   without a NIC).  git and curl are in the user's PATH (`/usr/pkg/bin`).
 - While Hyprland runs it owns keyboard and mouse: the VGA text console
   gets no keys.  Serial console and network logins are unaffected.
+
+### Wallpaper and status bar
+
+The default session starts swaybg 1.2.0 with `desktop/wallpaper.png` and
+Waybar 0.9.17 with `desktop/waybar.json` and `desktop/waybar.css`. The bar
+shows the active workspace and local date/time. Existing session configs
+receive the two startup commands if missing. Files are installed under
+`/usr/pkg/share/minix-desktop`; logs are `/tmp/swaybg.log` and
+`/tmp/waybar.log`.
+
+To add the shell to an existing ports build, run inside the container:
+
+```sh
+export ARCH=amd64                    # or i386
+for p in pcre2 glib libxml2; do ./build-port.sh "$p" || exit; done
+# Reconfigure these older ports: cairo-gobject, xkbregistry, and PIC JPEG.
+for p in cairo libxkbcommon libjpeg-turbo; do
+    ./build-port.sh "$p" clean || exit
+done
+for p in fribidi harfbuzz pango atk libepoxy gdk-pixbuf gtk3 libsigc++ \
+    glibmm cairomm pangomm gtkmm gtk-layer-shell fmt spdlog jsoncpp swaybg waybar; do
+    ./build-port.sh "$p" || exit
+done
+./test-desktop-shell.sh              # prepares an updated desktop image
+NOPREPARE=1 ./test-desktop.sh         # terminal, session stop, and rc autostart
+```
+
+Pango resolves Fontconfig requests synchronously on MINIX. Its background
+queue otherwise depends on workers that can be starved while GTK blocks in
+its main loop. Waybar's simple clock uses a GLib timer for the same reason;
+it checks wall-clock interval boundaries and disconnects the timer when
+removed. Waybar runs without a session D-Bus service. Threaded optional
+modules (such as custom commands or Hyprland IPC modules) are not covered by
+this port's gate; the default workspace module uses the Wayland protocol.
+
+`test-desktop-shell.sh` checks that wallpaper and bar run as `desk`, switches
+to workspace 2, and checks that both clients exit with the session. It uses
+a one-second clock in a disposable guest snapshot. The two screendumps are
+checked for wallpaper, visible workspace/clock text, and changes to both
+labels. Logs and screenshots are `tests/last-desktop-shell-<arch>*`.
+
+Validated on 2026-12-08: the visual shell gate and existing desktop
+session/autostart gate pass on amd64 (512 MB) and i386 (256 MB). Pango and
+Waybar were rebuilt cleanly for amd64; the complete new shell stack was
+built for i386. All seven new port patches were replayed against pristine
+upstream extracts and matched the edited source files.

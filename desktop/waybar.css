@@ -1,0 +1,37 @@
+* {
+  font-family: "DejaVu Sans";
+  font-size: 13px;
+  min-height: 0;
+}
+
+window#waybar {
+  background: rgba(9, 14, 23, 0.94);
+  color: #e6edf3;
+  border-bottom: 2px solid #4f8fb8;
+}
+
+#workspaces button {
+  padding: 0 9px;
+  margin: 3px 2px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #a9b8c6;
+  box-shadow: none;
+  text-shadow: none;
+}
+
+#workspaces button.active {
+  background: #315f7d;
+  color: #ffffff;
+}
+
+#workspaces button.urgent {
+  background: #9d4d52;
+  color: #ffffff;
+}
+
+#clock {
+  padding: 0 10px;
+  color: #d7e6ef;
+}

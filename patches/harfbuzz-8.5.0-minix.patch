@@ -1,0 +1,21 @@
+diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/src/meson.build b/src/meson.build
+--- a/src/meson.build	2024-05-13 22:51:45.000000000 +0200
++++ b/src/meson.build	2026-12-01 20:33:25.040268460 +0200
+@@ -609,7 +609,7 @@
+ 
+ libharfbuzz_subset = library('harfbuzz-subset', hb_subset_sources,
+   include_directories: incconfig,
+-  dependencies: [m_dep],
++  dependencies: [m_dep, thread_dep],
+   link_with: [libharfbuzz],
+   cpp_args: cpp_args + extra_hb_cpp_args,
+   soversion: hb_so_version,
+@@ -630,7 +630,7 @@
+ libharfbuzz_subset_dep = declare_dependency(
+   link_with: libharfbuzz_subset,
+   include_directories: incsrc,
+-  dependencies: [m_dep])
++  dependencies: [m_dep, thread_dep])
+ meson.override_dependency('harfbuzz-subset', libharfbuzz_subset_dep)
+ 
+ libharfbuzz_cairo_dep = null_dep

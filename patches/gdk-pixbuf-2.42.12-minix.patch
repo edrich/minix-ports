@@ -1,0 +1,23 @@
+diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' -x subprojects a/gdk-pixbuf/meson.build b/gdk-pixbuf/meson.build
+--- a/gdk-pixbuf/meson.build	2024-05-15 04:15:41.000000000 +0200
++++ b/gdk-pixbuf/meson.build	2026-12-01 20:41:15.098400829 +0200
+@@ -164,7 +164,8 @@
+                          include_directories: [ root_inc, gdk_pixbuf_inc ],
+                          c_args: common_cflags + gdk_pixbuf_cflags + cflags + cflag_for_included_loader)
+ 
+-    included_loaders_deps += declare_dependency(link_with: mod)
++    included_loaders_deps += declare_dependency(link_with: mod,
++                                               dependencies: loaders_deps)
+   endif
+ endforeach
+ 
+@@ -189,7 +190,8 @@
+                          include_directories: [ root_inc, gdk_pixbuf_inc ],
+                          c_args: common_cflags + gdk_pixbuf_cflags + cflag_for_included_loader)
+ 
+-    included_loaders_deps += declare_dependency(link_with: mod)
++    included_loaders_deps += declare_dependency(link_with: mod,
++                                               dependencies: loaders_deps)
+   endif
+ endif
+ 

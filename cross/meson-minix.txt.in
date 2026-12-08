@@ -9,12 +9,12 @@ pkg-config = '@TC@/@TARGET@-pkg-config'
 exe_wrapper = []
 
 [built-in options]
-c_args = ['--sysroot=@SYSROOT@']
-cpp_args = ['--sysroot=@SYSROOT@']
-c_link_args = ['--sysroot=@SYSROOT@', '-Wl,-rpath,/usr/pkg/lib', '-Wl,-z,noexecstack']
+c_args = ['--sysroot=@SYSROOT@', '-I@SYSROOT@/usr/pkg/include']
+cpp_args = ['--sysroot=@SYSROOT@', '-I@SYSROOT@/usr/pkg/include']
+c_link_args = ['--sysroot=@SYSROOT@', '-L@SYSROOT@/usr/pkg/lib', '-Wl,-rpath,/usr/pkg/lib', '-Wl,-z,noexecstack']
 # libstdc++ static (not in the guest); libgcc shared (libgcc_s in
 # /usr/pkg/lib): one emutls and unwinder per process.
-cpp_link_args = ['--sysroot=@SYSROOT@', '-Wl,-rpath,/usr/pkg/lib', '-Wl,-z,noexecstack', '-static-libstdc++']
+cpp_link_args = ['--sysroot=@SYSROOT@', '-L@SYSROOT@/usr/pkg/lib', '-Wl,-rpath,/usr/pkg/lib', '-Wl,-z,noexecstack', '-static-libstdc++', '-pthread']
 
 [properties]
 sys_root = '@SYSROOT@'

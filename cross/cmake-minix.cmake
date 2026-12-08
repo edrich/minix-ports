@@ -22,6 +22,10 @@ else()
 endif()
 
 set(CMAKE_SYSTEM_NAME Minix)
+# CMake's unknown-Minix platform defaults omit SONAME flags.  Without them,
+# linking a CMake shared library records its absolute host path in NEEDED.
+set(CMAKE_SHARED_LIBRARY_SONAME_C_FLAG "-Wl,-soname,")
+set(CMAKE_SHARED_LIBRARY_SONAME_CXX_FLAG "-Wl,-soname,")
 set(CMAKE_C_COMPILER   ${triple}-gcc)
 set(CMAKE_CXX_COMPILER ${triple}-g++)
 set(CMAKE_AR           ${triple}-ar)

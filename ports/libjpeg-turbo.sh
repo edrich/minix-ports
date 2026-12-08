@@ -11,6 +11,7 @@ port_configure() {
 			-DCMAKE_TOOLCHAIN_FILE="$HERE/cross/cmake-minix.cmake" \
 			-DCMAKE_INSTALL_PREFIX="$PREFIX" \
 			-DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_BUILD_TYPE=Release \
+			-DCMAKE_POSITION_INDEPENDENT_CODE=ON \
 			-DENABLE_SHARED=OFF -DENABLE_STATIC=ON -DWITH_SIMD=OFF \
 			-DWITH_TURBOJPEG=OFF -DWITH_JAVA=OFF
 	fi
@@ -23,4 +24,17 @@ port_install() {
 	cp "$BUILD/obj/libjpeg.a" "$DESTDIR$PREFIX/lib/"
 	cp "$SRC/jpeglib.h" "$SRC/jmorecfg.h" "$SRC/jerror.h" \
 	    "$BUILD/obj/jconfig.h" "$DESTDIR$PREFIX/include/"
+	mkdir -p "$DESTDIR$PREFIX/lib/pkgconfig"
+	cat > "$DESTDIR$PREFIX/lib/pkgconfig/libjpeg.pc" <<EOF
+prefix=$PREFIX
+exec_prefix=\${prefix}
+libdir=\${prefix}/lib
+includedir=\${prefix}/include
+
+Name: libjpeg
+Description: JPEG image codec
+Version: $VERSION
+Libs: -L\${libdir} -ljpeg
+Cflags: -I\${includedir}
+EOF
 }
