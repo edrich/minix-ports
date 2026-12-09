@@ -14,7 +14,7 @@
 # /dev/input/event*) when that user exists; HYPRLAND_USER=root keeps root.
 # Logs: /tmp/hyprland-<user>.out, /tmp/swaybg.log and /tmp/waybar.log.
 # Config: ~/.config/hypr/hyprland.conf, written on first start.  The default
-# session includes swaybg (desktop/wallpaper.png) and Waybar (desktop/
+# session includes swaybg (desktop/wallpaper-minix.png) and Waybar (desktop/
 # waybar.json + waybar.css), installed under /usr/pkg/share/minix-desktop.
 #
 # Keys (MOD = SUPER or ALT; ALT for when the host eats SUPER):
@@ -114,7 +114,7 @@ misc {
     disable_hyprland_logo = true
     disable_splash_rendering = true
 }
-exec-once = /usr/pkg/bin/swaybg -i /usr/pkg/share/minix-desktop/wallpaper.png -m fill > /tmp/swaybg.log 2>&1
+exec-once = /usr/pkg/bin/swaybg -i /usr/pkg/share/minix-desktop/wallpaper-minix.png -m fill > /tmp/swaybg.log 2>&1
 exec-once = /usr/pkg/bin/waybar -c /usr/pkg/share/minix-desktop/waybar.json -s /usr/pkg/share/minix-desktop/waybar.css > /tmp/waybar.log 2>&1
 CFG
 	for m in SUPER ALT; do
@@ -140,9 +140,14 @@ CFG
 	} > $CONF
 	echo "wrote default config $CONF"
 else
+	# Upgrade the previous bundled wallpaper without changing custom paths.
+	if grep -q '^exec-once = /usr/pkg/bin/swaybg -i /usr/pkg/share/minix-desktop/wallpaper[.]png -m fill' "$CONF"; then
+		sed 's@^exec-once = /usr/pkg/bin/swaybg -i /usr/pkg/share/minix-desktop/wallpaper[.]png -m fill@exec-once = /usr/pkg/bin/swaybg -i /usr/pkg/share/minix-desktop/wallpaper-minix.png -m fill@' "$CONF" > "$CONF.new" &&
+		    mv "$CONF.new" "$CONF"
+	fi
 	# Upgrade configurations created before the desktop shell was added.
 	grep -q '^exec-once = /usr/pkg/bin/swaybg ' $CONF ||
-	    echo 'exec-once = /usr/pkg/bin/swaybg -i /usr/pkg/share/minix-desktop/wallpaper.png -m fill > /tmp/swaybg.log 2>&1' >> $CONF
+	    echo 'exec-once = /usr/pkg/bin/swaybg -i /usr/pkg/share/minix-desktop/wallpaper-minix.png -m fill > /tmp/swaybg.log 2>&1' >> $CONF
 	grep -q '^exec-once = /usr/pkg/bin/waybar ' $CONF ||
 	    echo 'exec-once = /usr/pkg/bin/waybar -c /usr/pkg/share/minix-desktop/waybar.json -s /usr/pkg/share/minix-desktop/waybar.css > /tmp/waybar.log 2>&1' >> $CONF
 fi

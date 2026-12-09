@@ -9,7 +9,7 @@ chmod 755 /usr/pkg/bin/start-hyprland
 cp "$D/rc.d-hyprland" /etc/rc.d/hyprland
 chmod 555 /etc/rc.d/hyprland
 mkdir -p /usr/pkg/share/minix-desktop
-cp "$D/wallpaper.png" "$D/waybar.json" "$D/waybar.css" \
+cp "$D/wallpaper.png" "$D/wallpaper-minix.png" "$D/waybar.json" "$D/waybar.css" \
 	/usr/pkg/share/minix-desktop/
 grep -q '^hyprland=' /etc/rc.conf || echo 'hyprland=NO' >> /etc/rc.conf
 # The desktop user: group operator (gid 0 on MINIX, like wheel) owns

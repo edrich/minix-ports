@@ -336,10 +336,12 @@ ARCH=amd64 NOPREPARE=1 ./test-desktop-shell.sh
 
 ### Wallpaper and status bar
 
-The default session starts swaybg 1.2.0 with `desktop/wallpaper.png` and
+The default session starts swaybg 1.2.0 with `desktop/wallpaper-minix.png` and
 Waybar 0.9.17 with `desktop/waybar.json` and `desktop/waybar.css`. The bar
 shows the active workspace and local date/time. Existing session configs
-receive the two startup commands if missing. Files are installed under
+receive the two startup commands if missing. The previous bundled
+`wallpaper.png` setting is upgraded to `wallpaper-minix.png`; custom wallpaper
+paths are preserved. Files are installed under
 `/usr/pkg/share/minix-desktop`; logs are `/tmp/swaybg.log` and
 `/tmp/waybar.log`.
 
