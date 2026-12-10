@@ -8,7 +8,9 @@
 #   VERSION, URL (tarball), optional SRCNAME (dir inside the tarball,
 #   default <name>-<VERSION>), TARBALL (local file name, default the URL's
 #   basename), MESON_OPTS (meson -D... options), EXTRA_CFLAGS (extra
-#   compiler flags, e.g. -march=pentium4 -mfpmath=sse),
+#   compiler flags, e.g. -march=pentium4 -mfpmath=sse), MESON_BINARIES
+#   (extra [binaries] of the meson cross file, name=path words, e.g.
+#   llvm-config=$HOST/bin/$TARGET-llvm-config),
 #   and may override port_configure / port_build / port_install.
 #   A recipe with LOCAL=yes and no URL builds MINIX-specific code kept in
 #   local/<name>/ (no download, no patch).
@@ -59,6 +61,7 @@ TARBALL=
 LOCAL=
 URL=
 MESON_OPTS=
+MESON_BINARIES=
 EXTRA_CFLAGS=
 . "$RECIPE"
 SRCNAME=${SRCNAME:-$NAME-$VERSION}
@@ -88,6 +91,9 @@ sed -e "s|@SYSROOT@|$SYSROOT|g" -e "s|@TC@|$TC|g" \
 	-e "s|@TARGET@|$TARGET|g" -e "s|@CPU_FAMILY@|$CPU_FAMILY|g" \
 	-e "s|@CPU@|$CPU|g" \
 	"$HERE/cross/meson-minix.txt.in" > "$BUILD/meson-minix.txt"
+for _b in $MESON_BINARIES; do
+	sed -i "/^\[binaries\]/a ${_b%%=*} = '${_b#*=}'" "$BUILD/meson-minix.txt"
+done
 # EXTRA_CFLAGS (recipe): extra C/C++ compiler flags, e.g. code generation
 # options, appended to c_args/cpp_args of the cross file.  Changing them
 # needs "build-port.sh <name> clean" (meson keeps the configured values).

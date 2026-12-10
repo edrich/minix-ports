@@ -1,11 +1,12 @@
 /*
- * glbench - softpipe cost of the pieces of a GLES2 compositor frame, at a
+ * glbench - Mesa (softpipe or llvmpipe) cost of the pieces of a GLES2 compositor frame, at a
  * given size (default 1024x768), on an EGL surfaceless pbuffer:
  *   clear    glClear of the whole target
  *   upload   glTexSubImage2D of a full-size BGRA client buffer (wl_shm)
  *   quad     a full-screen textured quad (compositing a window)
  *   tri      a full-screen interpolated-colour triangle pair (a GL client)
- * Each is run N times (default 20) followed by glFinish; prints
+ * Each is run N times (default 20) followed by glFinish, after one untimed
+ * warm-up draw (shader variants compile on first use); prints
  * "GLBENCH <what> <ms per op>" and "GLBENCH-OK".
  *
  *   glbench [width height [n]]
@@ -24,6 +25,10 @@
 #define FAIL(...) do { printf("GLBENCH-FAIL: " __VA_ARGS__); \
 	printf(" (egl 0x%x gl 0x%x)\n", eglGetError(), glGetError()); \
 	exit(1); } while (0)
+
+/* One untimed draw: shader variants for the new state are compiled (and
+ * cached) on first use, which is not the per-frame cost being measured. */
+#define WARM() do { glDrawArrays(GL_TRIANGLE_STRIP, 0, 4); glFinish(); } while (0)
 
 static double
 now_ms(void)
@@ -151,6 +156,12 @@ main(int argc, char **argv)
 	glUseProgram(tex_prog);
 	glUniform1i(glGetUniformLocation(tex_prog, "tex"), 0);
 	glUniform1f(glGetUniformLocation(tex_prog, "alpha"), 1.0f);
+	/* The first draw compiles the shaders (llvmpipe: LLVM JIT). */
+	t = now_ms();
+	glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+	glFinish();
+	printf("GLBENCH first-draw %.2f ms\n", now_ms() - t);
+	WARM();
 	t = now_ms();
 	for (int i = 0; i < n; i++) {
 		glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
@@ -160,6 +171,7 @@ main(int argc, char **argv)
 	/* the same with GL_NEAREST (identical result when drawn 1:1) */
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+	WARM();
 	t = now_ms();
 	for (int i = 0; i < n; i++) {
 		glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
@@ -183,6 +195,7 @@ main(int argc, char **argv)
 			GLint flt = f ? GL_NEAREST : GL_LINEAR;
 			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, flt);
 			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, flt);
+			WARM();
 			t = now_ms();
 			for (int i = 0; i < n; i++) {
 				glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
@@ -199,6 +212,7 @@ main(int argc, char **argv)
 	glEnable(GL_BLEND);
 	glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
 	glUniform1f(glGetUniformLocation(tex_prog, "alpha"), 0.9f);
+	WARM();
 	t = now_ms();
 	for (int i = 0; i < n; i++) {
 		glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
@@ -208,6 +222,7 @@ main(int argc, char **argv)
 	glDisable(GL_BLEND);
 	/* interpolated colour */
 	glUseProgram(col_prog);
+	WARM();
 	t = now_ms();
 	for (int i = 0; i < n; i++) {
 		glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);

@@ -1,5 +1,7 @@
-# Mesa (Phase 7): software OpenGL / OpenGL ES 2 with the softpipe gallium
-# driver (no LLVM, so no llvmpipe/JIT), EGL (wayland, surfaceless and drm
+# Mesa (Phase 7): software OpenGL / OpenGL ES 2 with the gallium swrast
+# drivers: llvmpipe (Phase 12: shaders JIT-compiled by the llvm port into
+# x86 code; the default) and softpipe (interprets shaders;
+# GALLIUM_DRIVER=softpipe), EGL (wayland, surfaceless and drm
 # = GBM platforms) and GBM with the DRI backend.  On /dev/drm0 GBM and EGL
 # use kms_swrast (softpipe rendering into DRM-lite dumb buffers); on
 # Wayland without a usable DRM device EGL falls back to swrast over wl_shm.
@@ -7,7 +9,12 @@
 # thread: MINIX threads are cooperative), no glvnd.
 VERSION=24.0.9
 URL=https://archive.mesa3d.org/mesa-$VERSION.tar.xz
-MESON_OPTS="-Dplatforms=wayland -Degl-native-platform=wayland -Dgallium-drivers=swrast -Dvulkan-drivers= -Dllvm=disabled -Dshared-llvm=disabled -Ddraw-use-llvm=false -Dglx=disabled -Degl=enabled -Dgbm=enabled -Dgles1=disabled -Dgles2=enabled -Dopengl=true -Dshared-glapi=enabled -Dglvnd=false -Ddri3=disabled -Dgallium-vdpau=disabled -Dgallium-va=disabled -Dgallium-xa=disabled -Dgallium-nine=false -Dgallium-opencl=disabled -Dgallium-rusticl=false -Dgallium-omx=disabled -Dvideo-codecs= -Dshader-cache=disabled -Dvalgrind=disabled -Dlibunwind=disabled -Dlmsensors=disabled -Dzstd=disabled -Dexpat=disabled -Dxmlconfig=disabled -Dbuild-tests=false -Dosmesa=false -Dtools= -Dperfetto=false -Dselinux=false -Dandroid-libbacktrace=disabled -Dmicrosoft-clc=disabled -Dintel-clc=disabled -Dspirv-to-dxil=false"
+MESON_OPTS="-Dplatforms=wayland -Degl-native-platform=wayland -Dgallium-drivers=swrast -Dvulkan-drivers= -Dllvm=enabled -Dshared-llvm=disabled -Ddraw-use-llvm=true -Dcpp_rtti=false -Dglx=disabled -Degl=enabled -Dgbm=enabled -Dgles1=disabled -Dgles2=enabled -Dopengl=true -Dshared-glapi=enabled -Dglvnd=false -Ddri3=disabled -Dgallium-vdpau=disabled -Dgallium-va=disabled -Dgallium-xa=disabled -Dgallium-nine=false -Dgallium-opencl=disabled -Dgallium-rusticl=false -Dgallium-omx=disabled -Dvideo-codecs= -Dshader-cache=disabled -Dvalgrind=disabled -Dlibunwind=disabled -Dlmsensors=disabled -Dzstd=disabled -Dexpat=disabled -Dxmlconfig=disabled -Dbuild-tests=false -Dosmesa=false -Dtools= -Dperfetto=false -Dselinux=false -Dandroid-libbacktrace=disabled -Dmicrosoft-clc=disabled -Dintel-clc=disabled -Dspirv-to-dxil=false"
+
+# LLVM (static, X86 only, no RTTI) is found through the llvm port's
+# llvm-config stand-in.  llvmpipe on a single-CPU guest rasterizes in the
+# calling thread (no worker threads: MINIX threads are cooperative).
+MESON_BINARIES="llvm-config=${HOST:-}/bin/${TARGET:-}-llvm-config"
 
 # Mesa's code generators need python3 with mako: use the container's venv.
 export PATH="/opt/py/bin:$PATH"

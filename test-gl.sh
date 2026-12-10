@@ -1,5 +1,6 @@
 #!/bin/sh
-# test-gl.sh - Phase 7 gate: Mesa (softpipe) OpenGL ES 2 inside MINIX.
+# test-gl.sh - Phase 7 gate: Mesa OpenGL ES inside MINIX (llvmpipe since
+# Phase 12; GALLIUM_DRIVER=softpipe in the guest selects softpipe).
 #  1. tests/egl-gate.c surfaceless: EGL surfaceless platform + pbuffer,
 #     GLSL program, glReadPixels check.
 #  1b. tests/egl-gate.c dmabuf: PRIME export + EGL dma-buf import (wlroots)

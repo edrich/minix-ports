@@ -1,6 +1,6 @@
 diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/meson.build b/meson.build
 --- a/meson.build	2024-06-06 20:57:27.000000000 +0200
-+++ b/meson.build	2026-11-08 07:15:39.867042810 +0200
++++ b/meson.build	2026-12-10 20:25:21.990432741 +0200
 @@ -128,7 +128,7 @@
  # Only build shared_glapi if at least one OpenGL API is enabled
  with_shared_glapi = with_shared_glapi and with_any_opengl
@@ -10,6 +10,17 @@ diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/meson.build b/meson
  
  gallium_drivers = get_option('gallium-drivers')
  if gallium_drivers.contains('auto')
+@@ -989,7 +989,9 @@
+   pre_args += '-DHAVE_UINT128'
+ endif
+ 
+-if cc.has_function('reallocarray')
++# With the header: NetBSD's libc (MINIX) has reallocarray, but <stdlib.h>
++# declares it only for _OPENBSD_SOURCE; then use util/reallocarray.h.
++if cc.has_function('reallocarray', prefix : '#include <stdlib.h>')
+    pre_args += '-DHAVE_REALLOCARRAY'
+ endif
+ if cc.has_function('fmemopen')
 diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/src/c11/impl/threads_posix.c b/src/c11/impl/threads_posix.c
 --- a/src/c11/impl/threads_posix.c	2024-06-06 20:57:27.000000000 +0200
 +++ b/src/c11/impl/threads_posix.c	2026-11-08 07:18:21.862726650 +0200

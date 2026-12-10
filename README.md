@@ -76,9 +76,10 @@ default they use the amd64 ones (`tc/amd64`, `rootfs-amd64/`,
   mtdev, libudev-minix, libinput, libseat (noop backend only) (Phase 5);
   os-pc (pkg-config files for the OS's expat and zlib), libpng, freetype,
   fontconfig, pcre2, glib, cairo, dejavu-fonts, libdisplay-info, weston (Phase 6);
-  mesa 24.0.9 (Phase 7: softpipe, EGL wayland/surfaceless/GBM, GLES2,
-  GBM with the DRI backend, kms_swrast over /dev/drm0 dumb buffers; the
-  recipe puts /opt/py, the container's python with mako, first in PATH).
+  mesa 24.0.9 (Phase 7: EGL wayland/surfaceless/GBM, GLES2, GBM with the
+  DRI backend, kms_swrast over /dev/drm0 dumb buffers; the recipe puts
+  /opt/py, the container's python with mako, first in PATH; Phase 12:
+  llvmpipe over the llvm port, softpipe with GALLIUM_DRIVER=softpipe).
 - `stage-payload.sh <dir>` — copies the runtime part of the selected rootfs
   (`ARCH=amd64` uses `rootfs-amd64`) (no headers, .pc files or static
   libraries; ELF files stripped with the selected toolchain, hard
@@ -180,8 +181,8 @@ The products are separate from i386: `build/amd64/`, `tc/amd64/`,
 Wayland client/server IPC with a pixman-painted shared buffer and xkbcommon.
 The DRM gate also passes on both architectures, including libdrm modesetting,
 PRIME buffer sharing, 30 event-paced page flips, and a pixel-checked card.
-Mesa/softpipe passes its EGL surfaceless, dma-buf, and GBM gates on both
-architectures. The input gate passes on amd64; Weston also passes its
+Mesa (softpipe, and since Phase 12 llvmpipe) passes its EGL surfaceless,
+dma-buf, and GBM gates on both architectures. The input gate passes on amd64; Weston also passes its
 headless and DRM gates there and on i386 (2026-11-30), with both pixman and
 GL rendering, typed terminal input, and screendump checks. Tinywl runs
 weston-simple-egl with a correct RGB screendump. Hyprland also passes on
@@ -317,6 +318,38 @@ NONET=1 ./test-git.sh       # local part only
   default) attaches an e1000 NIC on user-mode networking; in the guest
   `dhcpcd -qM -4 -w em0` configures it (the desktop image does so at boot
   through `/etc/ifconfig.em0`).
+
+### llvmpipe (Phase 12)
+
+```
+./build-port.sh llvm                # LLVM 17.0.6 static libraries, X86 only
+./build-port.sh mesa clean          # llvmpipe + softpipe
+./test-gl.sh; ./test-perf.sh        # gate; glbench llvmpipe vs softpipe
+```
+
+- Mesa renders with llvmpipe: shaders are compiled to x86 code by LLVM's
+  JIT instead of interpreted (softpipe).  glbench at 1024x768, ms per
+  full-screen draw, softpipe -> llvmpipe (2026-12-10): amd64 textured quad
+  40 -> 4.2, blended 46 -> 5.8, interpolated triangles 11.7 -> 0.8; i386
+  66 -> 5.0, 72 -> 5.0, 18.3 -> 0.8.  Hyprland with a full-screen GL
+  client: 20 -> 60 fps (the display rate).  The first draw of a process
+  pays for loading the driver (~70 MB, LLVM is linked in) and compiling;
+  later new shader variants take tens of ms.  GALLIUM_DRIVER=softpipe
+  still selects softpipe.
+- Needs the OS's mprotect(2) (the JIT maps code RW, then RX) and
+  posix_madvise(3) (LLVM's mapped files), both new on 2026-12-10.
+- LLVM cross build: a native LLVM of the same configuration
+  (`build/llvm-host`) provides tablegen and llvm-config.  A copy of that
+  llvm-config in `host/llvm-<arch>` (lib and include linked to the target
+  LLVM) behind `host/bin/<target>-llvm-config` (`cross/llvm-config-minix.in`:
+  sysroot paths, MINIX triple, `-lm`) answers Mesa's meson, named in the
+  cross file through the recipe's `MESON_BINARIES`.  CMake try-compiles
+  link executables (`MINIX_TRY_COMPILE_EXE=1`, see
+  `cross/cmake-minix.cmake`), so LLVM's function checks are right.
+- LLVM_ENABLE_THREADS=OFF and, on the single-CPU guest, no llvmpipe
+  rasterizer threads (MINIX threads are cooperative).  The LLVM patch only
+  gives MINIX NetBSD's statvfs field name; Mesa's meson.build now checks
+  that reallocarray is declared (NetBSD hides it behind _OPENBSD_SOURCE).
 
 ### neovim and tig
 

@@ -40,6 +40,12 @@ set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
 set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
 set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
 
-# MINIX has no dlopen-style dl; static-linked ports keep things simple for now.
-set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
+# Try-compiles build static libraries, so check_function_exists() and
+# check_library_exists() pass for anything a header declares (false
+# positives: link errors later).  MINIX_TRY_COMPILE_EXE=1 in the
+# environment links real executables instead (correct results; needs a
+# complete sysroot, i.e. a built OS).
+if(NOT "$ENV{MINIX_TRY_COMPILE_EXE}" STREQUAL "1")
+  set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
+endif()
 set(CMAKE_EXE_LINKER_FLAGS_INIT "-static-libstdc++")

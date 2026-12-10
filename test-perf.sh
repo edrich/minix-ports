@@ -1,6 +1,7 @@
 #!/bin/sh
-# test-perf.sh - Phase 8 performance probes (no pass/fail): softpipe cost of
-# compositor operations (tests/glbench.c) and weston-simple-egl's fps in
+# test-perf.sh - Phase 8 performance probes (no pass/fail): Mesa's cost of
+# compositor operations (tests/glbench.c; llvmpipe, the default, and softpipe
+# at 1024x768 for comparison) and weston-simple-egl's fps in
 # Hyprland, tiled (full-screen client) and as a 250x250 floating window.
 # Prints the PERF/GLBENCH lines; log in tests/last-perf.log.
 # amd64 (LP64) is the default; ARCH=i386 selects the 32-bit rootfs and guest.
@@ -44,6 +45,7 @@ cp "$HERE"/tests/perf/*.sh "$WORK/payload/scripts/"
 	--cmd 'cp -Rp /mnt/pkg/* /usr/pkg/ && echo installed' \
 	--cmd 'unset LD_LIBRARY_PATH; /mnt/bin/glbench 1024 768 20' \
 	--cmd 'unset LD_LIBRARY_PATH; /mnt/bin/glbench 250 250 100' \
+	--cmd 'unset LD_LIBRARY_PATH; GALLIUM_DRIVER=softpipe /mnt/bin/glbench 1024 768 20' \
 	--cmd "${SPROF:+SPROF=1 }sh /mnt/scripts/hypr-fps.sh tiled" \
 	--cmd 'sh /mnt/scripts/hypr-fps.sh float250 "windowrule = float,title:^(simple-egl)$" "windowrule = size 250 250,title:^(simple-egl)$"' \
 	--log "$LOG" > /dev/null || true
