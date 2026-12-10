@@ -10,7 +10,7 @@
 # into the OS destdir itself: build.sh's release flist check rejects files
 # that are not in distrib/sets/lists.
 #
-# Env: ARCH=i386|amd64 (default i386), MINIX_SYSROOT (default the
+# Env: ARCH=i386|amd64 (default amd64), MINIX_SYSROOT (default the
 # corresponding ../obj.docker.*/destdir.*)
 
 set -eu

@@ -1,4 +1,4 @@
-# CMake toolchain file for MINIX. ARCH=i386 (default) or amd64 selects the
+# CMake toolchain file for MINIX. ARCH=amd64 (default) or i386 selects the
 # target; build-port.sh exports ARCH and puts the matching tools in PATH.
 set(MINIX_PORTS_ROOT ${CMAKE_CURRENT_LIST_DIR}/..)
 get_filename_component(MINIX_PORTS_ROOT ${MINIX_PORTS_ROOT} ABSOLUTE)
@@ -6,7 +6,10 @@ set(MINIX_REPO ${MINIX_PORTS_ROOT}/../minix)
 get_filename_component(MINIX_REPO ${MINIX_REPO} ABSOLUTE)
 
 set(MINIX_ARCH "$ENV{ARCH}")
-if(MINIX_ARCH STREQUAL "" OR MINIX_ARCH STREQUAL "i386")
+if(MINIX_ARCH STREQUAL "")
+  set(MINIX_ARCH amd64)
+endif()
+if(MINIX_ARCH STREQUAL "i386")
   set(MINIX_ARCH i386)
   set(CMAKE_SYSTEM_PROCESSOR i586)
   set(triple i586-elf32-minix)
