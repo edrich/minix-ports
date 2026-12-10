@@ -1,0 +1,118 @@
+diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/runtime/lua/vim/_watch.lua b/runtime/lua/vim/_watch.lua
+--- a/runtime/lua/vim/_watch.lua	2026-12-09 18:41:03.000000000 +0200
++++ b/runtime/lua/vim/_watch.lua	2026-12-10 18:37:24.370530246 +0200
+@@ -470,7 +470,16 @@
+   end
+ 
+   local on_error = opts.on_error
+-  local handle = assert(uv.new_fs_event())
++  local handle, event_err = uv.new_fs_event()
++  if not handle then
++    -- No file system events in libuv on this system (e.g. MINIX): poll a
++    -- file as on Windows; a directory cannot be watched this way.
++    if stat and not watching_dir then
++      return watch_poll(path, opts, callback)
++    end
++    on_error(event_err)
++    return nil
++  end
+ 
+   local _, start_err = handle:start(path, opts.uvflags or {}, function(err, filename, events)
+     if err then
+diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/src/nvim/CMakeLists.txt b/src/nvim/CMakeLists.txt
+--- a/src/nvim/CMakeLists.txt	2026-12-09 18:41:03.000000000 +0200
++++ b/src/nvim/CMakeLists.txt	2026-12-10 18:32:54.170488841 +0200
+@@ -153,7 +153,9 @@
+   if (CMAKE_SYSTEM_NAME STREQUAL "Haiku")
+     target_link_libraries(main_lib INTERFACE bsd)
+     target_link_libraries(nvim_bin PRIVATE -lnetwork)
+-  elseif (NOT CMAKE_SYSTEM_NAME STREQUAL "SunOS" AND NOT CMAKE_CROSSCOMPILING)
++  elseif (NOT CMAKE_SYSTEM_NAME STREQUAL "SunOS" AND
++          (NOT CMAKE_CROSSCOMPILING OR CMAKE_SYSTEM_NAME STREQUAL "Minix"))
++    # MINIX: forkpty() is in libutil, as on NetBSD
+     target_link_libraries(main_lib INTERFACE util)
+   endif()
+ endif()
+diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/src/nvim/map_defs.h b/src/nvim/map_defs.h
+--- a/src/nvim/map_defs.h	2026-12-09 18:41:03.000000000 +0200
++++ b/src/nvim/map_defs.h	2026-12-10 18:32:14.989886981 +0200
+@@ -10,10 +10,18 @@
+ #include "nvim/statusline_defs.h"
+ #include "nvim/types_defs.h"
+ 
+-#ifdef __NetBSD__
++#if defined(__NetBSD__) || defined(__minix)
+ # undef uint64_t
+ # define uint64_t uint64_t
+ #endif
++#ifdef __minix
++// MINIX (NetBSD headers) also defines these as macros (int64_t ->
++// __int64_t), which breaks the type names pasted by Map()/Set().
++# undef uint32_t
++# define uint32_t uint32_t
++# undef int64_t
++# define int64_t int64_t
++#endif
+ 
+ typedef const char *cstr_t;
+ typedef const char *path_t;
+diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/src/nvim/os/proc.c b/src/nvim/os/proc.c
+--- a/src/nvim/os/proc.c	2026-12-09 18:41:03.000000000 +0200
++++ b/src/nvim/os/proc.c	2026-12-10 18:32:33.781946874 +0200
+@@ -21,7 +21,7 @@
+ # include <sys/user.h>
+ #endif
+ 
+-#if defined(__NetBSD__) || defined(__OpenBSD__)
++#if defined(__NetBSD__) || defined(__OpenBSD__) || defined(__minix)
+ # include <sys/param.h>
+ #endif
+ 
+@@ -161,7 +161,7 @@
+ #  define KP_PID(o) o.p_pid
+ #  define KP_PPID(o) o.p_ppid
+ # endif
+-# ifdef __NetBSD__
++# if defined(__NetBSD__) || defined(__minix)  // KERN_PROC2
+   static int name[] = {
+     CTL_KERN, KERN_PROC2, KERN_PROC_ALL, 0, (int)(sizeof(struct kinfo_proc2)), 0
+   };
+@@ -177,7 +177,7 @@
+   }
+ 
+   // Get ALL processes.
+-# ifdef __NetBSD__
++# if defined(__NetBSD__) || defined(__minix)  // KERN_PROC2
+   struct kinfo_proc2 *p_list = xmalloc(len);
+ # else
+   struct kinfo_proc *p_list = xmalloc(len);
+diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/src/nvim/os/pty_proc_unix.c b/src/nvim/os/pty_proc_unix.c
+--- a/src/nvim/os/pty_proc_unix.c	2026-12-09 18:41:03.000000000 +0200
++++ b/src/nvim/os/pty_proc_unix.c	2026-12-10 18:33:13.397241918 +0200
+@@ -16,7 +16,8 @@
+ // TODO(bfredl): this is available on darwin, but there is an issue with cross-compile headers
+ #elif defined(__APPLE__) && !defined(HAVE_FORKPTY)
+ int forkpty(int *, char *, const struct termios *, const struct winsize *);
+-#elif defined(__OpenBSD__) || defined(__NetBSD__) || defined(__APPLE__)
++#elif defined(__OpenBSD__) || defined(__NetBSD__) || defined(__APPLE__) \
++  || defined(__minix)
+ # include <util.h>
+ #elif defined(__sun)
+ # include <fcntl.h>
+@@ -50,6 +51,16 @@
+ 
+ #include "os/pty_proc_unix.c.generated.h"
+ 
++#ifdef __minix
++// MINIX does not report continued children.
++# ifndef WCONTINUED
++#  define WCONTINUED 0
++# endif
++# ifndef WIFCONTINUED
++#  define WIFCONTINUED(status) 0
++# endif
++#endif
++
+ #if !defined(HAVE_FORKPTY) && !defined(__APPLE__)
+ 
+ // this header defines STR, just as nvim.h, but it is defined as ('S'<<8),

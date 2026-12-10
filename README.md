@@ -309,6 +309,48 @@ NONET=1 ./test-git.sh       # local part only
   `dhcpcd -qM -4 -w em0` configures it (the desktop image does so at boot
   through `/etc/ifconfig.em0`).
 
+### neovim and tig
+
+```
+for p in lua utf8proc tree-sitter libuv luv neovim; do ./build-port.sh $p; done
+./build-port.sh tig
+./test-neovim.sh        # gate: headless Lua/libuv checks, then nvim in foot
+./test-tig.sh           # gate: tig main/diff/status views in foot
+```
+
+- neovim 0.13.0 with PUC Lua 5.1 (`PREFER_LUA`; LuaJIT is not ported),
+  over new ports `lua` 5.1.5, `libuv` 1.53.0, `luv`, `utf8proc` and
+  `tree-sitter` 0.27.2 (all static libraries).  The 8 tree-sitter parsers
+  neovim bundles are built as shared objects in `lib/nvim/parser`
+  (loaded with dlopen).  No unibilium (neovim's built-in terminfo; MINIX's
+  terminfo is a NetBSD .cdb), gettext or wasmtime.
+- `patches/libuv-1.53.0-minix.patch`: a MINIX platform (`src/unix/minix.c`,
+  procfs system information; posix-poll backend as for Haiku/QNX) and a
+  synchronous threadpool: MINIX threads are cooperative, so a worker
+  thread never runs while the loop blocks in poll() and queued work would
+  wait forever; work runs inline in uv__work_submit(), its completion is
+  still delivered by the loop.  Also: no thread priorities/names,
+  pthread_atfork, source-specific multicast; statvfs.
+- `patches/neovim-0.13.0-minix.patch`: NetBSD's <stdint.h> makes int64_t
+  and uint32_t macros, which broke the type names pasted by neovim's
+  Map()/Set() (neovim already handled uint64_t for NetBSD); KERN_PROC2
+  for child process lists; <util.h> + libutil for forkpty; no
+  WCONTINUED; the file watcher (autoread, new in 0.13) polls files when
+  libuv has no file system events.
+- Cross build: neovim generates code at build time.  The recipe builds a
+  native neovim once (`build/neovim-host`, its own bundled deps incl.
+  LuaJIT) for LUA_GEN_PRG, NLUA0_HOST_PRG and NVIM_HOST_PRG (help tags);
+  COMPILE_LUA=OFF (PUC Lua bytecode depends on the word size).  CMake has
+  no Minix platform file: UNIX, iconv, libm and libpthread are given by
+  hand, and FindLibuv's library probes are preset (the ports' toolchain
+  file makes try-compiles static, so every check_library_exists() passes).
+- Needs the OS pty fix of 2026-12-10 (output written before the slave side
+  closes reached the master as EOF only): neovim's jobs/`:terminal`,
+  vim.system() on ptys.
+- tig 2.6.1 over the base NetBSD curses (wide characters) and terminfo,
+  unpatched; no PCRE, no readline.  Stands in for lazygit (Go has no
+  MINIX target).
+
 ## Desktop image (Hyprland session)
 
 `run-hyprland.sh` makes `build/desktop/minix-desktop.img` (the OS image +
