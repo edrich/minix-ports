@@ -49,7 +49,11 @@ cat > "$N/b.html" <<'HTML'
 HTML
 cat > "$N/c.html" <<'HTML'
 <html><head><title>Page C</title></head><body bgcolor="#e0e000">
-<h1>Page C</h1><p>Reached by typing its URL.</p></body></html>
+<h1>Page C</h1><p>Reached by typing its URL.</p>
+<p style="font-family: serif">Serif <b>bold</b> <i>italic</i> <b><i>bold italic</i></b></p>
+<p style="font-family: sans-serif">Sans <b>bold</b> <i>italic</i> <b><i>bold italic</i></b></p>
+<p style="font-family: monospace">Mono <b>bold</b> <i>italic</i> <b><i>bold italic</i></b></p>
+</body></html>
 HTML
 
 # monitor commands: pointer moves in steps of at most 50 counts

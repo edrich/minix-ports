@@ -7,7 +7,8 @@
 #   shota            a.html: green page, a JPEG (red) that is a link
 #   home tolink click   pointer onto the JPEG, left click -> b.html (blue)
 #   tourl click typeurl  click the URL bar, Ctrl+U, type the URL of c.html
-#                    + Return -> c.html (yellow): keyboard incl. shift
+#                    + Return -> c.html (yellow): keyboard incl. shift;
+#                    its lines use the serif/italic/monospace faces
 #   (second client)  the tile shrinks: NetSurf follows the new size
 #   typenet          (unless NONET=1) type an https URL -> fetched with 200
 #   (close)          hyprctl dispatch closewindow: NetSurf exits
@@ -89,6 +90,14 @@ check "window (class netsurf)" "waitfor 60 'hc clients 2>/dev/null | grep -q \"c
 check "a.html opened" "waitfor 30 'opened file:///tmp/nsw/a.html'"
 S0=$(nssize); echo "NETSURF: window size $S0 at $(hc clients | awk '/at: /{print $2}')"
 check "window is tiled (not 800x600)" '[ -n "$S0" ] && [ "$S0" != 800,600 ]'
+fonts=
+for f in DejaVuSans DejaVuSans-Bold DejaVuSans-Oblique DejaVuSans-BoldOblique \
+    DejaVuSerif DejaVuSerif-Bold DejaVuSerif-Italic DejaVuSerif-BoldItalic \
+    DejaVuSansMono DejaVuSansMono-Bold DejaVuSansMono-Oblique \
+    DejaVuSansMono-BoldOblique; do
+	grep -q "Loaded face from .*/$f\.ttf" $NLOG || fonts="$fonts $f"
+done
+check "all 12 font faces loaded${fonts:+ (missing:$fonts)}" '[ -z "$fonts" ]'
 check "JPEG decoded" 'grep -q "red.jpg" $NLOG && ! grep -qi "red.jpg.*\(fail\|error\)" $NLOG'
 sleep 3
 step shota 4

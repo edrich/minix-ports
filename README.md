@@ -293,6 +293,13 @@ NONET=1 ./test-git.sh       # local part only
   SVG and JPEG (`libjpeg-turbo`, static).  JavaScript (Duktape) is built
   in but off by default: `enable_javascript:1` in `~/.netsurf/Choices`.
   Good for documentation and simple sites, not for web applications.
+- Fonts: the `dejavu-fonts` port installs regular, bold, italic and bold
+  italic DejaVu Sans, Serif and Sans Mono (12 files, also seen by
+  fontconfig).  The patch adds serif and monospace italic faces to the
+  framebuffer frontend, which had only sans italics (options
+  `fb_face_serif_italic[_bold]`, `fb_face_monospace_italic[_bold]`);
+  cursive text uses DejaVu Serif Italic.  The gate checks that all 12
+  load and shows them on page C.
 - The build needs a host libpng for one of NetSurf's build tools; the
   recipe builds a static one into `host/` from the libpng port's tarball
   (build the `libpng` port first).

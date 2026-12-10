@@ -940,6 +940,190 @@ diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' -x Messages a/libnsfb
 + *  tab-width: 8
 + * End:
 + */
+diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' -x Messages a/netsurf/docs/building-Framebuffer.md b/netsurf/docs/building-Framebuffer.md
+--- a/netsurf/docs/building-Framebuffer.md	2023-12-28 02:57:22.939321300 +0200
++++ b/netsurf/docs/building-Framebuffer.md	2026-12-10 18:15:49.821374505 +0200
+@@ -238,8 +238,12 @@
+   NETSURF_FB_FONT_SANS_SERIF_ITALIC_BOLD
+   NETSURF_FB_FONT_SERIF
+   NETSURF_FB_FONT_SERIF_BOLD
++  NETSURF_FB_FONT_SERIF_ITALIC
++  NETSURF_FB_FONT_SERIF_ITALIC_BOLD
+   NETSURF_FB_FONT_MONOSPACE
+   NETSURF_FB_FONT_MONOSPACE_BOLD
++  NETSURF_FB_FONT_MONOSPACE_ITALIC
++  NETSURF_FB_FONT_MONOSPACE_ITALIC_BOLD
+   NETSURF_FB_FONT_CURSIVE
+   NETSURF_FB_FONT_FANTASY
+   
+diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' -x Messages a/netsurf/docs/using-framebuffer.md b/netsurf/docs/using-framebuffer.md
+--- a/netsurf/docs/using-framebuffer.md	2023-12-28 02:57:22.943321200 +0200
++++ b/netsurf/docs/using-framebuffer.md	2026-12-10 18:15:49.820966275 +0200
+@@ -251,7 +251,11 @@
+   fb_face_sans_serif_italic_bold - The bold italic sans serif face.
+   fb_face_serif - The serif font
+   fb_face_serif_bold - The bold serif font
++  fb_face_serif_italic - The italic serif font
++  fb_face_serif_italic_bold - The bold italic serif font
+   fb_face_monospace - The monospaced font
+   fb_face_monospace_bold - The bold monospaced font
++  fb_face_monospace_italic - The italic monospaced font
++  fb_face_monospace_italic_bold - The bold italic monospaced font
+   fb_face_cursive - The cursive font
+   fb_face_fantasy - The fantasy font
+diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' -x Messages a/netsurf/frontends/framebuffer/font_freetype.c b/netsurf/frontends/framebuffer/font_freetype.c
+--- a/netsurf/frontends/framebuffer/font_freetype.c	2023-12-28 02:57:22.991320000 +0200
++++ b/netsurf/frontends/framebuffer/font_freetype.c	2026-12-10 18:15:35.898130152 +0200
+@@ -63,8 +63,12 @@
+ 	FB_FACE_SANS_SERIF_ITALIC_BOLD,
+ 	FB_FACE_SERIF,
+ 	FB_FACE_SERIF_BOLD,
++	FB_FACE_SERIF_ITALIC,
++	FB_FACE_SERIF_ITALIC_BOLD,
+ 	FB_FACE_MONOSPACE,
+ 	FB_FACE_MONOSPACE_BOLD,
++	FB_FACE_MONOSPACE_ITALIC,
++	FB_FACE_MONOSPACE_ITALIC_BOLD,
+ 	FB_FACE_CURSIVE,
+ 	FB_FACE_FANTASY,
+ 	FB_FACE_COUNT
+@@ -257,6 +261,28 @@
+ 		fb_faces[FB_FACE_SERIF_BOLD] = fb_face;
+ 	}
+ 
++	/* italic serif face */
++	fb_face = fb_new_face(nsoption_charp(fb_face_serif_italic),
++			      "serif_italic.ttf",
++			      NETSURF_FB_FONT_SERIF_ITALIC);
++	if (fb_face == NULL) {
++		/* italic serif face unavailable use the upright one */
++		fb_faces[FB_FACE_SERIF_ITALIC] = fb_faces[FB_FACE_SERIF];
++	} else {
++		fb_faces[FB_FACE_SERIF_ITALIC] = fb_face;
++	}
++
++	/* bold italic serif face */
++	fb_face = fb_new_face(nsoption_charp(fb_face_serif_italic_bold),
++			      "serif_italic_bold.ttf",
++			      NETSURF_FB_FONT_SERIF_ITALIC_BOLD);
++	if (fb_face == NULL) {
++		/* bold italic serif face unavailable use the bold one */
++		fb_faces[FB_FACE_SERIF_ITALIC_BOLD] = fb_faces[FB_FACE_SERIF_BOLD];
++	} else {
++		fb_faces[FB_FACE_SERIF_ITALIC_BOLD] = fb_face;
++	}
++
+ 
+ 	/* monospace face */
+ 	fb_face = fb_new_face(nsoption_charp(fb_face_monospace),
+@@ -280,6 +306,29 @@
+ 		fb_faces[FB_FACE_MONOSPACE_BOLD] = fb_face;
+ 	}
+ 
++	/* italic monospace face */
++	fb_face = fb_new_face(nsoption_charp(fb_face_monospace_italic),
++			      "monospace_italic.ttf",
++			      NETSURF_FB_FONT_MONOSPACE_ITALIC);
++	if (fb_face == NULL) {
++		/* italic monospace face unavailable use the upright one */
++		fb_faces[FB_FACE_MONOSPACE_ITALIC] = fb_faces[FB_FACE_MONOSPACE];
++	} else {
++		fb_faces[FB_FACE_MONOSPACE_ITALIC] = fb_face;
++	}
++
++	/* bold italic monospace face */
++	fb_face = fb_new_face(nsoption_charp(fb_face_monospace_italic_bold),
++			      "monospace_italic_bold.ttf",
++			      NETSURF_FB_FONT_MONOSPACE_ITALIC_BOLD);
++	if (fb_face == NULL) {
++		/* bold italic monospace face unavailable use the bold one */
++		fb_faces[FB_FACE_MONOSPACE_ITALIC_BOLD] =
++			fb_faces[FB_FACE_MONOSPACE_BOLD];
++	} else {
++		fb_faces[FB_FACE_MONOSPACE_ITALIC_BOLD] = fb_face;
++	}
++
+ 	/* cursive face */
+ 	fb_face = fb_new_face(nsoption_charp(fb_face_cursive),
+ 			      "cursive.ttf",
+@@ -349,7 +398,13 @@
+ 	switch (fstyle->family) {
+                                 
+ 	case PLOT_FONT_FAMILY_SERIF:
+-		if (fstyle->weight >= BOLD_WEIGHT) {
++		if (fstyle->flags & (FONTF_ITALIC | FONTF_OBLIQUE)) {
++			if (fstyle->weight >= BOLD_WEIGHT) {
++				selected_face = FB_FACE_SERIF_ITALIC_BOLD;
++			} else {
++				selected_face = FB_FACE_SERIF_ITALIC;
++			}
++		} else if (fstyle->weight >= BOLD_WEIGHT) {
+                         selected_face = FB_FACE_SERIF_BOLD;
+ 		} else {
+                         selected_face = FB_FACE_SERIF;
+@@ -357,7 +412,13 @@
+ 		break;
+ 
+ 	case PLOT_FONT_FAMILY_MONOSPACE:
+-		if (fstyle->weight >= BOLD_WEIGHT) {
++		if (fstyle->flags & (FONTF_ITALIC | FONTF_OBLIQUE)) {
++			if (fstyle->weight >= BOLD_WEIGHT) {
++				selected_face = FB_FACE_MONOSPACE_ITALIC_BOLD;
++			} else {
++				selected_face = FB_FACE_MONOSPACE_ITALIC;
++			}
++		} else if (fstyle->weight >= BOLD_WEIGHT) {
+ 			selected_face = FB_FACE_MONOSPACE_BOLD;
+ 		} else {
+ 			selected_face = FB_FACE_MONOSPACE;
+diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' -x Messages a/netsurf/frontends/framebuffer/Makefile b/netsurf/frontends/framebuffer/Makefile
+--- a/netsurf/frontends/framebuffer/Makefile	2023-12-28 02:57:22.987320000 +0200
++++ b/netsurf/frontends/framebuffer/Makefile	2026-12-10 18:15:35.898453812 +0200
+@@ -21,8 +21,12 @@
+ CFLAGS += '-DNETSURF_FB_FONT_SANS_SERIF_ITALIC_BOLD="$(NETSURF_FB_FONT_SANS_SERIF_ITALIC_BOLD)"'
+ CFLAGS += '-DNETSURF_FB_FONT_SERIF="$(NETSURF_FB_FONT_SERIF)"'
+ CFLAGS += '-DNETSURF_FB_FONT_SERIF_BOLD="$(NETSURF_FB_FONT_SERIF_BOLD)"'
++CFLAGS += '-DNETSURF_FB_FONT_SERIF_ITALIC="$(NETSURF_FB_FONT_SERIF_ITALIC)"'
++CFLAGS += '-DNETSURF_FB_FONT_SERIF_ITALIC_BOLD="$(NETSURF_FB_FONT_SERIF_ITALIC_BOLD)"'
+ CFLAGS += '-DNETSURF_FB_FONT_MONOSPACE="$(NETSURF_FB_FONT_MONOSPACE)"'
+ CFLAGS += '-DNETSURF_FB_FONT_MONOSPACE_BOLD="$(NETSURF_FB_FONT_MONOSPACE_BOLD)"'
++CFLAGS += '-DNETSURF_FB_FONT_MONOSPACE_ITALIC="$(NETSURF_FB_FONT_MONOSPACE_ITALIC)"'
++CFLAGS += '-DNETSURF_FB_FONT_MONOSPACE_ITALIC_BOLD="$(NETSURF_FB_FONT_MONOSPACE_ITALIC_BOLD)"'
+ CFLAGS += '-DNETSURF_FB_FONT_CURSIVE="$(NETSURF_FB_FONT_CURSIVE)"'
+ CFLAGS += '-DNETSURF_FB_FONT_FANTASY="$(NETSURF_FB_FONT_FANTASY)"'
+ 
+diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' -x Messages a/netsurf/frontends/framebuffer/Makefile.defaults b/netsurf/frontends/framebuffer/Makefile.defaults
+--- a/netsurf/frontends/framebuffer/Makefile.defaults	2023-12-28 02:57:22.987320000 +0200
++++ b/netsurf/frontends/framebuffer/Makefile.defaults	2026-12-10 18:15:35.898556532 +0200
+@@ -32,8 +32,12 @@
+ NETSURF_FB_FONT_SANS_SERIF_ITALIC_BOLD := DejaVuSans-BoldOblique.ttf
+ NETSURF_FB_FONT_SERIF := DejaVuSerif.ttf
+ NETSURF_FB_FONT_SERIF_BOLD := DejaVuSerif-Bold.ttf
++NETSURF_FB_FONT_SERIF_ITALIC := DejaVuSerif-Italic.ttf
++NETSURF_FB_FONT_SERIF_ITALIC_BOLD := DejaVuSerif-BoldItalic.ttf
+ NETSURF_FB_FONT_MONOSPACE := DejaVuSansMono.ttf
+ NETSURF_FB_FONT_MONOSPACE_BOLD := DejaVuSansMono-Bold.ttf
++NETSURF_FB_FONT_MONOSPACE_ITALIC := DejaVuSansMono-Oblique.ttf
++NETSURF_FB_FONT_MONOSPACE_ITALIC_BOLD := DejaVuSansMono-BoldOblique.ttf
+ NETSURF_FB_FONT_CURSIVE := Comic_Sans_MS.ttf
+ NETSURF_FB_FONT_FANTASY := Impact.ttf
+ 
+diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' -x Messages a/netsurf/frontends/framebuffer/options.h b/netsurf/frontends/framebuffer/options.h
+--- a/netsurf/frontends/framebuffer/options.h	2023-12-28 02:57:22.991320000 +0200
++++ b/netsurf/frontends/framebuffer/options.h	2026-12-10 18:15:35.898286592 +0200
+@@ -58,8 +58,12 @@
+ NSOPTION_STRING(fb_face_sans_serif_italic_bold, NULL)
+ NSOPTION_STRING(fb_face_serif, NULL)
+ NSOPTION_STRING(fb_face_serif_bold, NULL)
++NSOPTION_STRING(fb_face_serif_italic, NULL)
++NSOPTION_STRING(fb_face_serif_italic_bold, NULL)
+ NSOPTION_STRING(fb_face_monospace, NULL)
+ NSOPTION_STRING(fb_face_monospace_bold, NULL)
++NSOPTION_STRING(fb_face_monospace_italic, NULL)
++NSOPTION_STRING(fb_face_monospace_italic_bold, NULL)
+ NSOPTION_STRING(fb_face_cursive, NULL)
+ NSOPTION_STRING(fb_face_fantasy, NULL)
+ 
 diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' -x Messages a/netsurf/utils/config.h b/netsurf/utils/config.h
 --- a/netsurf/utils/config.h	2023-12-28 02:57:23.095317100 +0200
 +++ b/netsurf/utils/config.h	2026-11-14 13:25:01.114586945 +0200

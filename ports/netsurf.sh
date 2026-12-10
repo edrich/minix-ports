@@ -58,11 +58,7 @@ port_build() {
 override NETSURF_FB_FRONTEND := wl
 override NETSURF_FB_FONTLIB := freetype
 override NETSURF_FB_FONTPATH := $PREFIX/share/fonts/dejavu
-override NETSURF_FB_FONT_SANS_SERIF_ITALIC := DejaVuSans.ttf
-override NETSURF_FB_FONT_SANS_SERIF_ITALIC_BOLD := DejaVuSans-Bold.ttf
-override NETSURF_FB_FONT_SERIF := DejaVuSans.ttf
-override NETSURF_FB_FONT_SERIF_BOLD := DejaVuSans-Bold.ttf
-override NETSURF_FB_FONT_CURSIVE := DejaVuSans.ttf
+override NETSURF_FB_FONT_CURSIVE := DejaVuSerif-Italic.ttf
 override NETSURF_FB_FONT_FANTASY := DejaVuSans-Bold.ttf
 override NETSURF_USE_JPEG := YES
 override NETSURF_USE_JPEGXL := NO
