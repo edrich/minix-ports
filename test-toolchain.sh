@@ -6,8 +6,8 @@
 # static constructors (.init_array), exceptions, iostream, STL, C++ threads
 # (gthreads over libmthread), and shared-libgcc unwinding/emutls.
 #
-# Usage: test-toolchain.sh
-#        ARCH=amd64 test-toolchain.sh
+# Usage: test-toolchain.sh            # amd64 (default)
+#        ARCH=i386 test-toolchain.sh
 # Requires: build-toolchain.sh already run for the same ARCH.  The i386 test
 # needs the HAVE_INITFINI_ARRAY csu/rtld changes; amd64 uses the native LP64
 # image and harness support from the feature/x86_64 branch.
@@ -16,7 +16,7 @@ set -eu
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO="$HERE/../minix"
-ARCH=${ARCH:-i386}
+ARCH=${ARCH:-amd64}
 case "$ARCH" in
     i386)
         TARGET=i586-elf32-minix

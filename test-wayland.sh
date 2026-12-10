@@ -5,12 +5,12 @@
 #
 # Requires: build-port.sh libffi wayland wayland-protocols pixman
 #           xkeyboard-config libxkbcommon
-# Use ARCH=amd64 to test the corresponding LP64 ports and guest image.
+# amd64 (LP64) is the default; ARCH=i386 tests the 32-bit ports and guest image.
 set -eu
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO="$HERE/../minix"
-ARCH=${ARCH:-i386}
+ARCH=${ARCH:-amd64}
 case "$ARCH" in
 	i386)
 		TARGET=i586-elf32-minix

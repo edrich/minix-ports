@@ -10,11 +10,11 @@
 # Screendumps: tests/last-desktop.ppm, tests/last-desktop-boot.ppm.
 # IMAGE=<path> overrides the BASE image.  NOPREPARE=1 reuses
 # build/desktop/minix-desktop.img (under build/amd64/ with ARCH=amd64).
-# ARCH=amd64 selects the LP64 rootfs and guest.
+# amd64 (LP64) is the default; ARCH=i386 selects the 32-bit rootfs and guest.
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO="$HERE/../minix"
-ARCH=${ARCH:-i386}
+ARCH=${ARCH:-amd64}
 case "$ARCH" in
 	i386)
 		WORK="$HERE/build/test-desktop"

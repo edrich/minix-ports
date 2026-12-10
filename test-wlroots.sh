@@ -3,12 +3,12 @@
 # /dev/drm0 with the GLES2 renderer (Mesa softpipe, GBM allocator, PRIME)
 # and weston-simple-egl as client; the screendump is checked by
 # tests/checkwlroots.py.  IMAGE=<path> overrides the harness default image.
-# ARCH=amd64 selects the LP64 build and guest.
+# amd64 (LP64) is the default; ARCH=i386 selects the 32-bit build and guest.
 set -eu
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO="$HERE/../minix"
-ARCH=${ARCH:-i386}
+ARCH=${ARCH:-amd64}
 case "$ARCH" in
 	i386)
 		WORK="$HERE/build/test-wlroots"

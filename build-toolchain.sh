@@ -14,9 +14,9 @@
 #   build-toolchain.sh binutils   # only binutils
 #   build-toolchain.sh gcc        # only gcc (requires binutils installed)
 #   build-toolchain.sh clean      # remove build dirs (keeps downloads & tc/)
-#   ARCH=amd64 build-toolchain.sh # x86_64-elf64-minix, separate tc/amd64
+#   ARCH=i386 build-toolchain.sh  # i586-elf32-minix in tc/ (amd64: tc/amd64)
 #
-# ARCH defaults to i386.  The amd64 build uses ../obj.docker.amd64 and
+# ARCH defaults to amd64 (the main architecture since 2026-12-10).  The amd64 build uses ../obj.docker.amd64 and
 # rootfs-amd64; neither architecture overwrites the other's build products.
 #
 # Re-running is cheap: extracted trees and configured builds are reused.
@@ -32,7 +32,7 @@ TC="$HERE/tc"
 ROOTFS="$HERE/rootfs"
 PATCHES="$HERE/patches"
 
-ARCH=${ARCH:-i386}
+ARCH=${ARCH:-amd64}
 BINUTILS_ARCH_PATCH=
 GCC_ARCH_PATCH=
 TARGET_LIBRARY_FLAGS=

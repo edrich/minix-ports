@@ -1,8 +1,8 @@
 #!/bin/sh
 # build-port.sh - cross-build one port into rootfs/usr/pkg (guest /usr/pkg).
 #
-#   ./build-port.sh <name> [clean]
-#   ARCH=amd64 ./build-port.sh <name> [clean]
+#   ./build-port.sh <name> [clean]              # amd64 (default)
+#   ARCH=i386 ./build-port.sh <name> [clean]    # 32-bit
 #
 # Recipe: ports/<name>.sh sets
 #   VERSION, URL (tarball), optional SRCNAME (dir inside the tarball,
@@ -25,7 +25,7 @@ NAME=${1:?usage: build-port.sh <name> [clean]}
 RECIPE="$HERE/ports/$NAME.sh"
 [ -f "$RECIPE" ] || { echo "no recipe $RECIPE" >&2; exit 1; }
 
-ARCH=${ARCH:-i386}
+ARCH=${ARCH:-amd64}
 case "$ARCH" in
 	i386)
 		TARGET=i586-elf32-minix

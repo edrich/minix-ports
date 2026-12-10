@@ -8,12 +8,12 @@
 #     tests/checkweston.py.
 # Requires the Phase 6 ports (see README) and an OS image with evdev,
 # DRM-lite and the libc/libmthread changes of 2026-11-07.
-# ARCH=amd64 selects the LP64 rootfs and guest.
+# amd64 (LP64) is the default; ARCH=i386 selects the 32-bit rootfs and guest.
 set -eu
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO="$HERE/../minix"
-ARCH=${ARCH:-i386}
+ARCH=${ARCH:-amd64}
 case "$ARCH" in
 	i386)
 		WORK="$HERE/build/test-weston"

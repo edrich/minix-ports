@@ -15,7 +15,7 @@
 
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
-ARCH=${ARCH:-i386}
+ARCH=${ARCH:-amd64}
 case "$ARCH" in
 	i386)
 		OS=${MINIX_SYSROOT:-$HERE/../obj.docker.i386/destdir.i386}

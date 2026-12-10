@@ -3,7 +3,7 @@
 # Run after building the desktop ports. NOPREPARE=1 reuses the desktop image.
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
-ARCH=${ARCH:-i386}
+ARCH=${ARCH:-amd64}
 case "$ARCH" in
     i386) BUILD=$HERE/build; MEM=${MEM:-256} ;;
     amd64) BUILD=$HERE/build/amd64; MEM=${MEM:-512} ;;

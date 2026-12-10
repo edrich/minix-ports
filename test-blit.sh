@@ -4,11 +4,11 @@
 # translucent ARGB) under Hyprland, each screendumped with the blit fast
 # path on and off (HYPRLAND_MINIX_NOBLIT=1); tests/checkblit.py verifies
 # the pattern pixel-exact and that both paths agree.  IMAGE= overrides.
-# ARCH=amd64 selects the LP64 rootfs and guest.
+# amd64 (LP64) is the default; ARCH=i386 selects the 32-bit rootfs and guest.
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO="$HERE/../minix"
-ARCH=${ARCH:-i386}
+ARCH=${ARCH:-amd64}
 case "$ARCH" in
 	i386)
 		SR="$HERE/sysroot"

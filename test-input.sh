@@ -6,12 +6,12 @@
 # Requires: the OS image with evdev support (MAKEDEV input), and
 #   build-port.sh libevdev mtdev libudev-minix libinput libseat
 #   (+ xkeyboard-config libxkbcommon from Phase 4)
-# Use ARCH=amd64 for the LP64 toolchain, rootfs, and guest.
+# amd64 (LP64) is the default; ARCH=i386 selects the 32-bit toolchain, rootfs and guest.
 set -eu
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO="$HERE/../minix"
-ARCH=${ARCH:-i386}
+ARCH=${ARCH:-amd64}
 case "$ARCH" in
 	i386)
 		TARGET=i586-elf32-minix

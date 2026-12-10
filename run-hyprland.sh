@@ -8,8 +8,9 @@
 #     (desktop/install.sh: start-hyprland, /etc/rc.d/hyprland, the desktop
 #     user "desk", DHCP on em0), using the headless harness with --persist.  Redone
 #     whenever the base image, rootfs/usr/pkg or desktop/ is newer than the
-#     desktop image.  ARCH=amd64 uses minix_amd64.img, rootfs-amd64 and
-#     build/amd64/desktop instead.
+#     desktop image.  The default ARCH=amd64 uses minix_amd64.img,
+#     rootfs-amd64 and build/amd64/desktop instead; ARCH=i386 the 32-bit
+#     ones named here.
 #  2. Boot it: serial console (root login, no password) in this terminal,
 #     screen on VNC 127.0.0.1:5901 (a viewer is started if one is found).
 #     In the guest: `start-hyprland` (runs Hyprland as "desk"), then
@@ -29,7 +30,7 @@ set -eu
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../minix" && pwd)
-ARCH=${ARCH:-i386}
+ARCH=${ARCH:-amd64}
 case "$ARCH" in
 	i386)
 		BASE=${IMAGE:-$REPO/minix_x86.img}

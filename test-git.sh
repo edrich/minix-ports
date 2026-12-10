@@ -5,11 +5,11 @@
 # --net: e1000, DHCP in the guest).  NONET=1 skips the network part;
 # REMOTE=<url> TAG=<tag> choose the repository (default zlib, v1.3.1).
 # IMAGE=<path> overrides the image.  Needs network access on the host.
-# ARCH=amd64 selects the LP64 rootfs and guest.
+# amd64 (LP64) is the default; ARCH=i386 selects the 32-bit rootfs and guest.
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO="$HERE/../minix"
-ARCH=${ARCH:-i386}
+ARCH=${ARCH:-amd64}
 case "$ARCH" in
 	i386)
 		WORK="$HERE/build/test-git"

@@ -7,12 +7,12 @@
 #     frames scanned out with page flips; the last frame is checked from a
 #     screendump (tests/checkgl.py).
 # Requires the Phase 4-7 ports (see README) and a current OS image.
-# Use ARCH=amd64 for the LP64 ports and guest.
+# amd64 (LP64) is the default; ARCH=i386 selects the 32-bit ports and guest.
 set -eu
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO="$HERE/../minix"
-ARCH=${ARCH:-i386}
+ARCH=${ARCH:-amd64}
 case "$ARCH" in
 	i386)
 		TARGET=i586-elf32-minix

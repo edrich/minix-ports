@@ -3,11 +3,11 @@
 # compositor operations (tests/glbench.c) and weston-simple-egl's fps in
 # Hyprland, tiled (full-screen client) and as a 250x250 floating window.
 # Prints the PERF/GLBENCH lines; log in tests/last-perf.log.
-# ARCH=amd64 selects the LP64 rootfs and guest.
+# amd64 (LP64) is the default; ARCH=i386 selects the 32-bit rootfs and guest.
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO="$HERE/../minix"
-ARCH=${ARCH:-i386}
+ARCH=${ARCH:-amd64}
 case "$ARCH" in
 	i386)
 		SR="$HERE/sysroot"

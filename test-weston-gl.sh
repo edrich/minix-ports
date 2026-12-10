@@ -7,12 +7,12 @@
 # Requires the Phase 4-7 ports with Weston built -Drenderer-gl=true
 # (ports/weston.sh) and a current OS image (IMAGE=<path> overrides the
 # harness's architecture-specific default image).
-# ARCH=amd64 selects the LP64 rootfs and guest.
+# amd64 (LP64) is the default; ARCH=i386 selects the 32-bit rootfs and guest.
 set -eu
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO="$HERE/../minix"
-ARCH=${ARCH:-i386}
+ARCH=${ARCH:-amd64}
 case "$ARCH" in
 	i386)
 		WORK="$HERE/build/test-weston-gl"

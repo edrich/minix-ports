@@ -4,11 +4,11 @@
 # (tests/foot/foot.sh); screendump in tests/last-foot.ppm.  IMAGE=<path>
 # overrides the image.  Needs OS change 40 (C11 threads, semaphores,
 # <uchar.h>, UTF-8 locales) in the image.
-# ARCH=amd64 selects the LP64 rootfs and guest.
+# amd64 (LP64) is the default; ARCH=i386 selects the 32-bit rootfs and guest.
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO="$HERE/../minix"
-ARCH=${ARCH:-i386}
+ARCH=${ARCH:-amd64}
 case "$ARCH" in
 	i386)
 		WORK="$HERE/build/test-foot"

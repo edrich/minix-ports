@@ -4,12 +4,12 @@
 # the bochs DRM-lite device, and verify the test card via a screendump.
 #
 # Requires: build-port.sh libdrm, and an image with the bochs driver.
-# Use ARCH=amd64 for the LP64 toolchain, rootfs, and guest image.
+# amd64 (LP64) is the default; ARCH=i386 selects the 32-bit toolchain, rootfs and guest image.
 set -eu
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO="$HERE/../minix"
-ARCH=${ARCH:-i386}
+ARCH=${ARCH:-amd64}
 case "$ARCH" in
 	i386)
 		TARGET=i586-elf32-minix

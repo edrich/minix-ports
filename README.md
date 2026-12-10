@@ -12,6 +12,15 @@ git clone https://github.com/edrich/minix.git
 git clone https://github.com/edrich/minix-ports.git
 ```
 
+**Architecture.** amd64 (LP64, `x86_64-elf64-minix`) is the main
+architecture since 2026-12-10: every script (`build-*.sh`, `mksysroot.sh`,
+`stage-payload.sh`, `run-hyprland.sh`, `test-*.sh`) defaults to
+`ARCH=amd64`.  i386 is still built and gated at milestones: pass
+`ARCH=i386`.  Sections below that predate the switch show the i386 paths
+(`tc/`, `rootfs/`, `build/...`) for commands without `ARCH=`; with the
+default they use the amd64 ones (`tc/amd64`, `rootfs-amd64/`,
+`build/amd64/...`).
+
 ## Layout
 
 - `build-toolchain.sh` — builds the `i586-elf32-minix` cross toolchain
