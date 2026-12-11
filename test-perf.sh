@@ -40,15 +40,32 @@ cp "$HERE"/tests/perf/*.sh "$WORK/payload/scripts/"
 # -amd64 suffix for ARCH=amd64).
 "$TC-gcc" --sysroot="$SR" -shared -fPIC -O1 -static-libgcc \
 	-o "$WORK/payload/bin/sprof.so" "$HERE/tests/sprof.c"
-"$REPO/releasetools/x86_qemu.py" --arch "$ARCH" ${IMAGE:+--image "$IMAGE"} \
-	--payload "$WORK/payload" --timeout 1500 --mem "$MEM" \
-	--cmd 'cp -Rp /mnt/pkg/* /usr/pkg/ && echo installed' \
+# EFFECTS=1: instead, Hyprland's decorations one at a time and together
+# (rounding, drop shadow, blur behind the translucent full-screen client),
+# to choose the desktop defaults.
+if [ -n "${EFFECTS:-}" ]; then
+	R='decoration:rounding = 8'
+	S='decoration:drop_shadow = true'
+	B='decoration:blur = true'
+	set -- \
+	--cmd 'sh /mnt/scripts/hypr-fps.sh plain' \
+	--cmd "sh /mnt/scripts/hypr-fps.sh round '$R'" \
+	--cmd "sh /mnt/scripts/hypr-fps.sh shadow '$S'" \
+	--cmd "sh /mnt/scripts/hypr-fps.sh blur '$B'" \
+	--cmd "sh /mnt/scripts/hypr-fps.sh all '$R' '$S' '$B' 'animations:enabled = true'" \
+	--cmd "SEGL_ARGS=-o sh /mnt/scripts/hypr-fps.sh all_opaque '$R' '$S' '$B' 'animations:enabled = true'"
+else
+	set -- \
 	--cmd 'unset LD_LIBRARY_PATH; /mnt/bin/glbench 1024 768 20' \
 	--cmd 'unset LD_LIBRARY_PATH; /mnt/bin/glbench 250 250 100' \
 	--cmd 'unset LD_LIBRARY_PATH; GALLIUM_DRIVER=softpipe /mnt/bin/glbench 1024 768 20' \
 	--cmd "${SPROF:+SPROF=1 }sh /mnt/scripts/hypr-fps.sh tiled" \
-	--cmd 'sh /mnt/scripts/hypr-fps.sh float250 "windowrule = float,title:^(simple-egl)$" "windowrule = size 250 250,title:^(simple-egl)$"' \
-	--log "$LOG" > /dev/null || true
+	--cmd 'sh /mnt/scripts/hypr-fps.sh float250 "windowrule = float,title:^(simple-egl)$" "windowrule = size 250 250,title:^(simple-egl)$"'
+fi
+"$REPO/releasetools/x86_qemu.py" --arch "$ARCH" ${IMAGE:+--image "$IMAGE"} \
+	--payload "$WORK/payload" --timeout 1500 --mem "$MEM" \
+	--cmd 'cp -Rp /mnt/pkg/* /usr/pkg/ && echo installed' \
+	"$@" --log "$LOG" > /dev/null || true
 grep -aE '^(GLBENCH|PERF)' "$LOG" | grep -v 'cmd\|HARNESS'
 if [ -n "${SPROF:-}" ]; then
 	rm -rf "$WORK/sprof"; mkdir -p "$WORK/sprof"

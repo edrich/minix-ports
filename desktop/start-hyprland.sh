@@ -88,8 +88,8 @@ if [ ! -f $CONF ]; then
 	mkdir -p $(dirname $CONF)
 	{
 	cat <<'CFG'
-# Software rendering (Mesa softpipe): keep animations/blur/shadows/rounding
-# off - each costs a shaded full-window pass per frame.
+# Rendering is software (Mesa llvmpipe).  Rounding, shadows and animations
+# keep 60 fps; blur only costs anything behind translucent windows.
 monitor=,preferred,auto,1
 input {
     kb_layout = us
@@ -103,12 +103,20 @@ general {
     col.inactive_border = rgba(404040ff)
 }
 decoration {
-    rounding = 0
-    blur = false
-    drop_shadow = false
+    rounding = 8
+    blur = true
+    blur_size = 6
+    blur_passes = 1
+    drop_shadow = true
+    shadow_range = 12
+    shadow_render_power = 3
+    col.shadow = rgba(00000088)
 }
 animations {
-    enabled = false
+    enabled = true
+    animation = windows, 1, 4, default, popin 80%
+    animation = fade, 1, 4, default
+    animation = workspaces, 1, 4, default, slide
 }
 misc {
     disable_hyprland_logo = true
@@ -144,6 +152,30 @@ else
 	if grep -q '^exec-once = /usr/pkg/bin/swaybg -i /usr/pkg/share/minix-desktop/wallpaper[.]png -m fill' "$CONF"; then
 		sed 's@^exec-once = /usr/pkg/bin/swaybg -i /usr/pkg/share/minix-desktop/wallpaper[.]png -m fill@exec-once = /usr/pkg/bin/swaybg -i /usr/pkg/share/minix-desktop/wallpaper-minix.png -m fill@' "$CONF" > "$CONF.new" &&
 		    mv "$CONF.new" "$CONF"
+	fi
+	# Upgrade configurations written for softpipe (effects all off) to the
+	# llvmpipe defaults above; edited decoration/animations blocks stay.
+	if grep -q '^# Software rendering (Mesa softpipe): keep animations' "$CONF"; then
+		awk '
+		/^# Software rendering \(Mesa softpipe\)/ {
+			print "# Rendering is software (Mesa llvmpipe).  Rounding, shadows and animations"
+			print "# keep 60 fps; blur only costs anything behind translucent windows."
+			getline; next
+		}
+		/^decoration \{$/ { blk = "d"; buf = $0 "\n"; next }
+		/^animations \{$/ { blk = "a"; buf = $0 "\n"; next }
+		blk != "" {
+			buf = buf $0 "\n"
+			if ($0 != "}") next
+			if (blk == "d" && buf == "decoration {\n    rounding = 0\n    blur = false\n    drop_shadow = false\n}\n")
+				printf "decoration {\n    rounding = 8\n    blur = true\n    blur_size = 6\n    blur_passes = 1\n    drop_shadow = true\n    shadow_range = 12\n    shadow_render_power = 3\n    col.shadow = rgba(00000088)\n}\n"
+			else if (blk == "a" && buf == "animations {\n    enabled = false\n}\n")
+				printf "animations {\n    enabled = true\n    animation = windows, 1, 4, default, popin 80%%\n    animation = fade, 1, 4, default\n    animation = workspaces, 1, 4, default, slide\n}\n"
+			else
+				printf "%s", buf
+			blk = ""; next
+		}
+		{ print }' "$CONF" > "$CONF.new" && mv "$CONF.new" "$CONF"
 	fi
 	# Upgrade configurations created before the desktop shell was added.
 	grep -q '^exec-once = /usr/pkg/bin/swaybg ' $CONF ||

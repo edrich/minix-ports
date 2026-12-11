@@ -350,6 +350,18 @@ NONET=1 ./test-git.sh       # local part only
   rasterizer threads (MINIX threads are cooperative).  The LLVM patch only
   gives MINIX NetBSD's statvfs field name; Mesa's meson.build now checks
   that reallocarray is declared (NetBSD hides it behind _OPENBSD_SOURCE).
+- Desktop effects (2026-12-10): the start-hyprland default config turns
+  on rounding (8), drop shadows, blur and animations; configs written for
+  softpipe (all off) are upgraded on the next start unless their
+  decoration/animations blocks were edited.  `EFFECTS=1 ./test-perf.sh`
+  measures each effect with a full-screen translucent GL client (amd64,
+  fps): plain 60, rounding 60, shadow 60, blur 51, all 30; all with an
+  opaque client 60.  Shadows used to cost half the frame rate (30 fps):
+  Hyprland shaded the whole window twice (stencil pass and shadow quad)
+  only for the stencil to drop the inside.  The Hyprland patch clips both
+  passes to the band the shadow can show (HYPRLAND_MINIX_NOSHADOWBAND=1
+  turns that off).  The test configs (hyprland, foot, ...) keep effects
+  off so their screenshots stay comparable.
 
 ### neovim and tig
 

@@ -56,6 +56,12 @@ check "Hyprland runs as desk" '[ "$(owner /usr/pkg/bin/Hyprland)" = desk ]'
 check "second start refused" "! $S > /dev/null"
 sleep 5
 check "ctl monitors" "$S ctl monitors | grep -q Virtual-1"
+# The default config's effects (llvmpipe) are in force.
+for o in decoration:rounding=8 decoration:drop_shadow=1 decoration:blur=1 \
+    animations:enabled=1; do
+	check "option ${o%=*} = ${o#*=}" \
+	    "$S ctl getoption ${o%=*} | grep -q 'int: ${o#*=}\$'"
+done
 
 echo; echo HARNESS:INPUT:openterm
 check "SUPER+Return opens foot" "waitfor 60 '$S ctl clients | grep -q \"class: foot\"'"

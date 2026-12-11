@@ -495,6 +495,62 @@ diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' -x wlroots -x hyprlan
      dependency('threads')
    ],
    install : true
+diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' -x wlroots -x hyprland-protocols a/src/render/decorations/CHyprDropShadowDecoration.cpp b/src/render/decorations/CHyprDropShadowDecoration.cpp
+--- a/src/render/decorations/CHyprDropShadowDecoration.cpp	2023-02-21 01:17:31.000000000 +0200
++++ b/src/render/decorations/CHyprDropShadowDecoration.cpp	2026-12-10 22:56:20.343973863 +0200
+@@ -118,6 +118,9 @@
+ 
+     g_pHyprOpenGL->scissor((wlr_box*)nullptr);
+ 
++    pixman_region32_t  bandDamage;
++    pixman_region32_t* savedDamage = nullptr;
++
+     if (*PSHADOWIGNOREWINDOW) {
+         glEnable(GL_STENCIL_TEST);
+ 
+@@ -138,6 +141,30 @@
+             return; // prevent assert failed
+         }
+ 
++        // MINIX (software rendering): the stencil pass and the shadow
++        // quad both cover the whole window, and the stencil then rejects
++        // everything inside it.  Clip both to the band between the shadow
++        // box and the window shrunk by its rounding, which is everything
++        // the shadow can show.  HYPRLAND_MINIX_NOSHADOWBAND=1 draws the
++        // whole box as before.
++        static const bool BANDOK = !getenv("HYPRLAND_MINIX_NOSHADOWBAND");
++        if (BANDOK && pMonitor->transform == WL_OUTPUT_TRANSFORM_NORMAL) {
++            wlr_box shadowBox = fullBox;
++            scaleBox(&shadowBox, pMonitor->scale);
++            const int inset = std::max(0, (int)(ROUNDING * pMonitor->scale)) + 1;
++
++            pixman_region32_init_rect(&bandDamage, shadowBox.x, shadowBox.y, shadowBox.width, shadowBox.height);
++            if (windowBox.width > 2 * inset && windowBox.height > 2 * inset) {
++                pixman_region32_t inner;
++                pixman_region32_init_rect(&inner, windowBox.x + inset, windowBox.y + inset, windowBox.width - 2 * inset, windowBox.height - 2 * inset);
++                pixman_region32_subtract(&bandDamage, &bandDamage, &inner);
++                pixman_region32_fini(&inner);
++            }
++            pixman_region32_intersect(&bandDamage, &bandDamage, g_pHyprOpenGL->m_RenderData.pDamage);
++            savedDamage                          = g_pHyprOpenGL->m_RenderData.pDamage;
++            g_pHyprOpenGL->m_RenderData.pDamage = &bandDamage;
++        }
++
+         g_pHyprOpenGL->renderRect(&windowBox, CColor(0, 0, 0, 0), ROUNDING * pMonitor->scale);
+ 
+         glStencilFunc(GL_NOTEQUAL, 1, -1);
+@@ -147,6 +174,11 @@
+     scaleBox(&fullBox, pMonitor->scale);
+     g_pHyprOpenGL->renderRoundedShadow(&fullBox, ROUNDING * pMonitor->scale, *PSHADOWSIZE * pMonitor->scale, a);
+ 
++    if (savedDamage) {
++        g_pHyprOpenGL->m_RenderData.pDamage = savedDamage;
++        pixman_region32_fini(&bandDamage);
++    }
++
+     if (*PSHADOWIGNOREWINDOW) {
+         // cleanup
+         glClearStencil(0);
 diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' -x wlroots -x hyprland-protocols a/src/render/OpenGL.cpp b/src/render/OpenGL.cpp
 --- a/src/render/OpenGL.cpp	2023-02-21 01:17:31.000000000 +0200
 +++ b/src/render/OpenGL.cpp	2026-11-10 16:39:22.438079148 +0200
