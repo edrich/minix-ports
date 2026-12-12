@@ -1,6 +1,6 @@
 diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/meson.build b/meson.build
 --- a/meson.build	2024-06-06 20:57:27.000000000 +0200
-+++ b/meson.build	2026-12-10 20:25:21.990432741 +0200
++++ b/meson.build	2026-12-12 09:12:48.941791682 +0200
 @@ -128,7 +128,7 @@
  # Only build shared_glapi if at least one OpenGL API is enabled
  with_shared_glapi = with_shared_glapi and with_any_opengl
@@ -21,6 +21,15 @@ diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/meson.build b/meson
     pre_args += '-DHAVE_REALLOCARRAY'
  endif
  if cc.has_function('fmemopen')
+@@ -1563,7 +1565,7 @@
+ endif
+ if dep_thread.found()
+   pre_args += '-DHAVE_PTHREAD'
+-  if host_machine.system() != 'netbsd' and cc.has_function(
++  if host_machine.system() not in ['netbsd', 'minix'] and cc.has_function(
+       'pthread_setaffinity_np',
+       dependencies : dep_thread,
+       prefix : '#include <pthread.h>',
 diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/src/c11/impl/threads_posix.c b/src/c11/impl/threads_posix.c
 --- a/src/c11/impl/threads_posix.c	2024-06-06 20:57:27.000000000 +0200
 +++ b/src/c11/impl/threads_posix.c	2026-11-08 07:18:21.862726650 +0200
