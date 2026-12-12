@@ -67,7 +67,7 @@ diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' -x subprojects a/src/
      throw std::runtime_error("Can't find display");
 diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' -x subprojects a/src/main.cpp b/src/main.cpp
 --- a/src/main.cpp	2023-01-11 12:39:30.000000000 +0200
-+++ b/src/main.cpp	2026-12-01 20:59:57.852286514 +0200
++++ b/src/main.cpp	2026-12-12 11:19:02.768800298 +0200
 @@ -12,6 +12,7 @@
  std::list<pid_t> reap;
  volatile bool reload;
@@ -84,7 +84,7 @@ diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' -x subprojects a/src/
  
  void startSignalThread(void) {
 +#ifdef __minix
-+  /* A sigwait() thread would stop the whole cooperative process. */
++  /* MINIX has no sigwait(): no signal thread. */
 +  return;
 +#else
    int err;

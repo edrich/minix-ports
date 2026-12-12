@@ -14,7 +14,7 @@ diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/char32.c b/char32.c
  
 diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/fdm.c b/fdm.c
 --- a/fdm.c	2025-01-18 10:31:05.000000000 +0200
-+++ b/fdm.c	2026-11-10 19:06:37.103947329 +0200
++++ b/fdm.c	2026-11-14 12:18:22.784015159 +0200
 @@ -8,6 +8,11 @@
  #include <fcntl.h>
  #include <signal.h>
@@ -44,17 +44,16 @@ diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/main.c b/main.c
  
 diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/render.c b/render.c
 --- a/render.c	2025-01-18 10:31:05.000000000 +0200
-+++ b/render.c	2026-11-10 18:54:58.405927513 +0200
-@@ -17,6 +17,9 @@
++++ b/render.c	2026-12-12 11:18:55.170845585 +0200
+@@ -15,7 +15,7 @@
+ #if HAS_INCLUDE(<pthread_np.h>)
+  #include <pthread_np.h>
   #define pthread_setname_np(thread, name) (pthread_set_name_np(thread, name), 0)
- #elif defined(__NetBSD__)
+-#elif defined(__NetBSD__)
++#elif defined(__NetBSD__) || defined(__minix)
   #define pthread_setname_np(thread, name) pthread_setname_np(thread, "%s", (void *)name)
-+#elif defined(__minix)
-+ /* MINIX: libmthread threads have no names. */
-+ #define pthread_setname_np(thread, name) ((void)(thread), (void)(name), 0)
  #endif
  
- #include <presentation-time.h>
 diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/server.c b/server.c
 --- a/server.c	2025-01-18 10:31:05.000000000 +0200
 +++ b/server.c	2026-11-10 19:06:37.104376759 +0200

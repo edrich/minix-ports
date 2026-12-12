@@ -367,8 +367,9 @@ NONET=1 ./test-git.sh       # local part only
   cross file through the recipe's `MESON_BINARIES`.  CMake try-compiles
   link executables (`MINIX_TRY_COMPILE_EXE=1`, see
   `cross/cmake-minix.cmake`), so LLVM's function checks are right.
-- LLVM_ENABLE_THREADS=OFF and, on the single-CPU guest, no llvmpipe
-  rasterizer threads (MINIX threads are cooperative).  The LLVM patch only
+- LLVM is built with threads (since Phase 13.5, so concurrent JIT use is
+  safe); llvmpipe starts no rasterizer threads on the single-CPU guest.
+  The LLVM patch only
   gives MINIX NetBSD's statvfs field name; Mesa's meson.build now checks
   that reallocarray is declared (NetBSD hides it behind _OPENBSD_SOURCE).
 - Desktop effects (2026-12-10): the start-hyprland default config turns
@@ -400,12 +401,11 @@ for p in lua utf8proc tree-sitter libuv luv neovim; do ./build-port.sh $p; done
   (loaded with dlopen).  No unibilium (neovim's built-in terminfo; MINIX's
   terminfo is a NetBSD .cdb), gettext or wasmtime.
 - `patches/libuv-1.53.0-minix.patch`: a MINIX platform (`src/unix/minix.c`,
-  procfs system information; posix-poll backend as for Haiku/QNX) and a
-  synchronous threadpool: MINIX threads are cooperative, so a worker
-  thread never runs while the loop blocks in poll() and queued work would
-  wait forever; work runs inline in uv__work_submit(), its completion is
-  still delivered by the loop.  Also: no thread priorities/names,
-  pthread_atfork, source-specific multicast; statvfs.
+  procfs system information; posix-poll backend as for Haiku/QNX) and
+  NetBSD's thread-name calls.  Until Phase 13.5 it also had a synchronous
+  (inline) threadpool for cooperative libmthread; the threadpool now runs
+  real workers (the neovim gate checks one computes while the loop runs).
+  Also: no thread priorities, source-specific multicast; statvfs.
 - `patches/neovim-0.13.0-minix.patch`: NetBSD's <stdint.h> makes int64_t
   and uint32_t macros, which broke the type names pasted by neovim's
   Map()/Set() (neovim already handled uint64_t for NetBSD); KERN_PROC2
