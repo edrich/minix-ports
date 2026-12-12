@@ -1,0 +1,12 @@
+diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/tls/tests/meson.build b/tls/tests/meson.build
+--- a/tls/tests/meson.build	2024-02-29 23:07:19.000000000 +0200
++++ b/tls/tests/meson.build	2026-12-12 15:30:38.419545094 +0200
+@@ -72,7 +72,7 @@
+     ]
+ 
+     if not ['windows'].contains(host_system)
+-      program_deps += cc.find_library('dl')
++      program_deps += cc.find_library('dl', required: false) # MINIX: dlopen is in libc
+     endif
+ 
+     if backend == 'openssl'

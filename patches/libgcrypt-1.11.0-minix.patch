@@ -1,0 +1,16 @@
+diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/cipher/aria.c b/cipher/aria.c
+--- a/cipher/aria.c	2024-03-28 12:07:27.000000000 +0200
++++ b/cipher/aria.c	2026-12-12 15:33:11.758346451 +0200
+@@ -641,6 +641,12 @@
+   return ror(v, r);
+ }
+ 
++#ifdef bswap32
++/* MINIX (NetBSD headers): <sys/bswap.h> declares bswap32() and defines
++   a macro of that name; use a private name. */
++#undef bswap32
++#define bswap32 aria_bswap32
++#endif
+ static ALWAYS_INLINE
+ u32 bswap32(u32 v)
+ {

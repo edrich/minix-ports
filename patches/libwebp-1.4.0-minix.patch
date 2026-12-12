@@ -1,0 +1,16 @@
+diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/src/utils/bit_reader_utils.h b/src/utils/bit_reader_utils.h
+--- a/src/utils/bit_reader_utils.h	2024-04-12 22:48:48.000000000 +0200
++++ b/src/utils/bit_reader_utils.h	2026-12-12 15:31:30.359006715 +0200
+@@ -22,6 +22,12 @@
+ #include "src/dsp/cpu.h"
+ #include "src/webp/types.h"
+ 
++#if defined(__minix)
++// MINIX's <sys/types.h> defines its own bit_t (uint32_t).
++#include <sys/types.h>
++#define bit_t webp_bit_t
++#endif
++
+ // Warning! This macro triggers quite some MACRO wizardry around func signature!
+ #if !defined(BITTRACE)
+ #define BITTRACE 0    // 0 = off, 1 = print bits, 2 = print bytes
