@@ -128,7 +128,8 @@ default they use the amd64 ones (`tc/amd64`, `rootfs-amd64/`,
   `elf_i386_minix`) and `x86_64-elf64-minix` (`elf_x86_64_minix`); ELF,
   dynamic linker `/usr/libexec/ld.elf_so`.
 - gcc: C and C++, shared libgcc (libstdc++ is normally linked statically),
-  `--enable-threads=posix` over MINIX libmthread, and `--disable-tls` so
+  `--enable-threads=posix` over MINIX libpthread (kernel threads; built
+  against libmthread before Phase 13.5, see below), and `--disable-tls` so
   `__thread`/`thread_local` use per-thread emutls. `-pthread` supplies
   `-D_REENTRANT` and `-lpthread`. The target predefines `unix`, `__unix`,
   `__unix__` and `__minix`/`__minix__`/`__Minix__` (=3).
@@ -205,6 +206,26 @@ Hyprland default to 512 MB on LP64 (`MEM=<MB>` overrides it).
 `test-perf.sh` and sprof also run on both architectures; `SPROF=1` writes
 `tests/last-sprof-amd64.txt` for amd64 and resolves symbols with the selected
 cross tools and rootfs.
+
+## Kernel threads: rebuilding after the libpthread switch (Phase 13.5)
+
+MINIX now ships NetBSD's libpthread over kernel threads, and `<pthread.h>`
+has NetBSD's types (minix docs/UPDATING 20261211).  Everything built
+against the old libmthread `<pthread.h>` must be rebuilt, in this order,
+for each ARCH:
+
+```
+rm -rf build/amd64/gcc/x86_64-elf64-minix   # i386: build/gcc/i586-elf32-minix
+./build-toolchain.sh gcc                    # libgcc (emutls) + libstdc++
+./test-toolchain.sh
+for p in <every port>; do ./build-port.sh $p clean; done
+```
+
+Until then a fresh libstdc++/libgcc_s and old ports do not mix (old ports
+load libmthread.so.0 and hand it NetBSD-layout pthread objects).  Rebuilt
+binaries need `libpthread.so.1`, none libmthread.  `os-pc` no longer
+replaces the zlib port's `zlib.pc`, so the build order does not matter
+there.
 
 ## Prereqs
 

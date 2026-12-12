@@ -4,7 +4,7 @@
 #
 # Covers: the target data model, dynamic linking (ld.elf_so), static linking,
 # static constructors (.init_array), exceptions, iostream, STL, C++ threads
-# (gthreads over libmthread), and shared-libgcc unwinding/emutls.
+# (gthreads over libpthread), and shared-libgcc unwinding/emutls.
 #
 # Usage: test-toolchain.sh            # amd64 (default)
 #        ARCH=i386 test-toolchain.sh
@@ -54,7 +54,7 @@ $CC $CFLAGS -static -o "$WORK/payload/bin/hello-c-static" "$HERE/tests/hello.c"
 $CXX $CFLAGS -std=c++17 -o "$WORK/payload/bin/hello-cpp" "$HERE/tests/hello.cpp" \
     -static-libstdc++ -static-libgcc
 
-# C++20 threads: -pthread links libpthread (= libmthread).
+# C++20 threads: -pthread links libpthread (NetBSD's, kernel threads).
 $CXX $CFLAGS -std=c++20 -pthread -o "$WORK/payload/bin/threads-cpp" \
     "$HERE/tests/threads.cpp" -static-libstdc++ -static-libgcc
 # Keep libstdc++ static, but exercise the shared libgcc used by ported DSOs

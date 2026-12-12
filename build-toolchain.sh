@@ -140,7 +140,8 @@ build_gcc() {
         # process; installed into rootfs/usr/pkg/lib for the guest).
         # libstdc++ stays static in practice (ports link -static-libstdc++).
         # --enable-threads=posix: gthreads over MINIX <pthread.h>
-        # (libmthread, cooperative user-level threads), so libstdc++ has
+        # (NetBSD libpthread over kernel threads since MINIX Phase 13.5;
+        # rebuild libgcc/libstdc++ when <pthread.h> changes ABI), so libstdc++ has
         # std::thread/mutex/condition_variable and emutls keeps one value
         # per thread.  Threads count as active when pthread_create is
         # linked (gthr-posix.h patch).  TLS stays emulated (--disable-tls).

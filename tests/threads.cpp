@@ -1,10 +1,9 @@
-// threads.cpp - libstdc++ thread support over MINIX libmthread (gthreads):
+// threads.cpp - libstdc++ thread support over MINIX libpthread (gthreads):
 // std::thread/jthread, mutex, condition_variable (incl. timeouts),
 // thread_local (emutls: one value per thread), shared_mutex, call_once,
 // future/promise/async, this_thread::yield/sleep_for, plus std::format.
-// MINIX threads are cooperative: a thread runs until it blocks in, or
-// yields through, a threads call.  Prints TC-THREADS-OK or the first
-// failed check.
+// Since Phase 13 these are kernel threads (NetBSD libpthread; before,
+// cooperative libmthread).  Prints TC-THREADS-OK or the first failed check.
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
