@@ -1,6 +1,6 @@
 # LLVM 17.0.6 (Phase 12): static libraries for Mesa's llvmpipe, i.e. the
 # gallivm JIT that compiles shaders to x86 code (softpipe interprets them).
-# X86 target only; no tools, threads, zlib/zstd, libxml2 or terminfo.
+# X86 target only; no tools, zlib/zstd, libxml2 or terminfo.
 #
 # Cross build: tablegen runs on the build machine, so a native LLVM of the
 # same version and configuration is built first (build/llvm-host:
@@ -8,8 +8,10 @@
 # llvm-config-minix (installed to host/bin/<target>-llvm-config), answers
 # Mesa's meson for the target: same libraries and components, paths in
 # the sysroot.  Try-compiles link executables (MINIX_TRY_COMPILE_EXE) so
-# LLVM's function checks are right.  LLVM_ENABLE_THREADS=OFF: MINIX
-# threads are cooperative and the JIT does not need any.
+# LLVM's function checks are right.  LLVM_ENABLE_THREADS=ON since MINIX
+# has kernel threads (Phase 13.5): with it off LLVM's mutexes are no-ops,
+# and two threads JIT-compiling shaders at once would corrupt its state.
+# (The host build only runs tablegen and keeps threads off.)
 VERSION=17.0.6
 URL=https://github.com/llvm/llvm-project/releases/download/llvmorg-$VERSION/llvm-project-$VERSION.src.tar.xz
 SRCNAME=llvm-project-$VERSION.src
@@ -55,7 +57,7 @@ port_configure() {
 			-DUNIX=1 \
 			-DLLVM_HOST_TRIPLE=$_triple \
 			-DLLVM_NATIVE_TOOL_DIR="$HERE/build/llvm-host/bin" \
-			-DLLVM_ENABLE_THREADS=OFF -DLLVM_ENABLE_PIC=ON \
+			-DLLVM_ENABLE_THREADS=ON -DLLVM_ENABLE_PIC=ON \
 			-DLLVM_BUILD_TOOLS=OFF -DLLVM_BUILD_UTILS=OFF \
 			-DLLVM_TOOL_LTO_BUILD=OFF -DLLVM_TOOL_REMARKS_SHLIB_BUILD=OFF
 	fi

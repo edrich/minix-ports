@@ -5,15 +5,17 @@
 # = GBM platforms) and GBM with the DRI backend.  On /dev/drm0 GBM and EGL
 # use kms_swrast (softpipe rendering into DRM-lite dumb buffers); on
 # Wayland without a usable DRM device EGL falls back to swrast over wl_shm.
-# No GLX/X11, Vulkan, video, OpenCL, shader cache (no background cache
-# thread: MINIX threads are cooperative), no glvnd.
+# No GLX/X11, Vulkan, video, OpenCL, shader cache (it would now work with
+# kernel threads, Phase 13.5, but is not needed yet), no glvnd.
 VERSION=24.0.9
 URL=https://archive.mesa3d.org/mesa-$VERSION.tar.xz
 MESON_OPTS="-Dplatforms=wayland -Degl-native-platform=wayland -Dgallium-drivers=swrast -Dvulkan-drivers= -Dllvm=enabled -Dshared-llvm=disabled -Ddraw-use-llvm=true -Dcpp_rtti=false -Dglx=disabled -Degl=enabled -Dgbm=enabled -Dgles1=disabled -Dgles2=enabled -Dopengl=true -Dshared-glapi=enabled -Dglvnd=false -Ddri3=disabled -Dgallium-vdpau=disabled -Dgallium-va=disabled -Dgallium-xa=disabled -Dgallium-nine=false -Dgallium-opencl=disabled -Dgallium-rusticl=false -Dgallium-omx=disabled -Dvideo-codecs= -Dshader-cache=disabled -Dvalgrind=disabled -Dlibunwind=disabled -Dlmsensors=disabled -Dzstd=disabled -Dexpat=disabled -Dxmlconfig=disabled -Dbuild-tests=false -Dosmesa=false -Dtools= -Dperfetto=false -Dselinux=false -Dandroid-libbacktrace=disabled -Dmicrosoft-clc=disabled -Dintel-clc=disabled -Dspirv-to-dxil=false"
 
 # LLVM (static, X86 only, no RTTI) is found through the llvm port's
-# llvm-config stand-in.  llvmpipe on a single-CPU guest rasterizes in the
-# calling thread (no worker threads: MINIX threads are cooperative).
+# llvm-config stand-in (LLVM built with threads, so concurrent JIT use from
+# several threads is safe).  llvmpipe starts rasterizer threads only with
+# more than one CPU, so on (uniprocessor) MINIX it rasterizes in the
+# calling thread.
 MESON_BINARIES="llvm-config=${HOST:-}/bin/${TARGET:-}-llvm-config"
 
 # Mesa's code generators need python3 with mako: use the container's venv.
