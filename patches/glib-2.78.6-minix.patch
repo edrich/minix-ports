@@ -1,4 +1,4 @@
-diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/gio/glocalfile.c b/gio/glocalfile.c
+diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' -x libffi -x pcre2-10.42 -x zlib-1.2.11 -x packagecache a/gio/glocalfile.c b/gio/glocalfile.c
 --- a/gio/glocalfile.c	2024-05-08 19:53:54.000000000 +0200
 +++ b/gio/glocalfile.c	2026-12-01 20:34:21.653399421 +0200
 @@ -2686,6 +2686,13 @@
@@ -15,3 +15,36 @@ diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/gio/glocalfile.c b/
   * If available, we use fopenat() in preference to filenames for
   * efficiency and safety reasons.  We know that fopenat() is available
   * based on if AT_FDCWD is defined.  POSIX guarantees that this will be
+diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' -x libffi -x pcre2-10.42 -x zlib-1.2.11 -x packagecache a/gio/xdgmime/xdgmime.c b/gio/xdgmime/xdgmime.c
+--- a/gio/xdgmime/xdgmime.c	2024-05-08 19:53:54.000000000 +0200
++++ b/gio/xdgmime/xdgmime.c	2026-12-12 17:15:19.910176995 +0200
+@@ -228,7 +228,13 @@
+   xdg_data_dirs = getenv ("XDG_DATA_DIRS");
+ 
+   if (xdg_data_dirs == NULL)
++#ifdef __minix
++    /* MINIX: packages (shared-mime-info) live under /usr/pkg; the same
++     * default as g_get_system_data_dirs(). */
++    xdg_data_dirs = "/usr/pkg/share/:/usr/local/share/:/usr/share/";
++#else
+     xdg_data_dirs = "/usr/local/share/:/usr/share/";
++#endif
+ 
+   /* Work out how many dirs we’re dealing with. */
+   if (xdg_data_home != NULL || home != NULL)
+diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' -x libffi -x pcre2-10.42 -x zlib-1.2.11 -x packagecache a/glib/gutils.c b/glib/gutils.c
+--- a/glib/gutils.c	2024-05-08 19:53:54.000000000 +0200
++++ b/glib/gutils.c	2026-12-12 17:03:57.565728990 +0200
+@@ -2695,7 +2695,12 @@
+    */
+ #ifndef G_OS_WIN32
+   if (!data_dirs || !data_dirs[0])
++#ifdef __minix
++    /* MINIX: packages live under /usr/pkg (shared-mime-info, schemas). */
++    data_dirs = "/usr/pkg/share/:/usr/local/share/:/usr/share/";
++#else
+     data_dirs = "/usr/local/share/:/usr/share/";
++#endif
+ 
+   data_dir_vector = g_strsplit (data_dirs, G_SEARCHPATH_SEPARATOR_S, 0);
+ #else
