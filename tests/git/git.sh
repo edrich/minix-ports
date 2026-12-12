@@ -91,11 +91,21 @@ if [ "${NONET:-0}" != 1 ]; then
 echo "== network"
 dhcpcd -qM -4 -w em0 || bad "dhcp"
 t "curl https" curl -sSf -o /tmp/index.html https://example.com/
-if curl -sS -o /dev/null https://expired.badssl.com/ 2> /tmp/git-t.out; then
+# badssl.com resets connections now and then (seen from the host too):
+# retry connection-level errors (7 connect, 28 timeout, 35 TLS reset).
+n=0
+while :; do
+	curl -sS -o /dev/null https://expired.badssl.com/ 2> /tmp/git-t.out
+	rc=$?; n=$((n+1))
+	case $rc in 7|28|35) [ $n -lt 3 ] && { sleep 2; continue; } ;; esac
+	break
+done
+if [ $rc = 0 ]; then
 	bad "expired certificate refused"
 elif grep -q 'certificate has expired' /tmp/git-t.out; then
 	ok "expired certificate refused"
-else	bad "expired certificate refused for another reason"; cat /tmp/git-t.out
+else	bad "expired certificate refused for another reason (curl rc $rc)"
+	cat /tmp/git-t.out
 fi
 cd $W
 want=$(cat /mnt/expect-tag 2>/dev/null)

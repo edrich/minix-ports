@@ -1,7 +1,7 @@
 # curl: HTTP(S) client and libcurl, for git's https transport (Phase 10).
 # TLS: the openssl port.  CA bundle: Mozilla's, as published by the curl
 # project, installed as /usr/pkg/etc/ssl/cert.pem (OpenSSL's default file
-# too).  No threaded resolver (cooperative threads); no optional
+# too).  Threaded resolver (kernel threads, MINIX Phase 13.5); no optional
 # compression/HTTP2/IDN libraries.  Static libcurl: curl's configure decides
 # for itself that MINIX has no shared libraries (Makefile conditionals, not
 # just the libtool script that build-port.sh fixes up).
@@ -12,7 +12,7 @@ CA_URL=https://curl.se/ca/cacert.pem
 port_configure() {
 	autotools_configure --disable-shared --with-openssl --with-zlib \
 		--with-ca-bundle="$PREFIX/etc/ssl/cert.pem" \
-		--without-ca-path --disable-threaded-resolver \
+		--without-ca-path --enable-threaded-resolver \
 		--disable-docs --disable-manual --disable-ldap --disable-ldaps \
 		--without-libpsl --without-brotli --without-zstd \
 		--without-nghttp2 --without-libidn2 --without-librtmp \

@@ -3,8 +3,8 @@
 # the LTS series.  Installed next to the base one: /usr/pkg/lib/libssl.so.3
 # (base: /usr/lib/libssl.so.10), headers in /usr/pkg/include, which the
 # ports' -I/-L order puts before the base ones.
-# no-threads/no-async: libmthread is cooperative, no ucontext switching
-# wanted; no-secure-memory: no mlock; no-dgram (so no DTLS/QUIC): MINIX has
+# Threads on (kernel threads since MINIX Phase 13.5); no-async: no ucontext
+# switching wanted; no-secure-memory: no mlock; no-dgram (so no DTLS/QUIC): MINIX has
 # IP_PKTINFO without ipi_spec_dst.  Configuration dir /usr/pkg/etc/ssl
 # (cert.pem there comes from the curl port).
 VERSION=3.5.4
@@ -22,7 +22,7 @@ port_configure() {
 			--cross-compile-prefix="$TARGET-" \
 			--prefix="$PREFIX" --libdir=lib \
 			--openssldir="$PREFIX/etc/ssl" \
-			shared no-threads no-async no-secure-memory no-tests \
+			shared no-async no-secure-memory no-tests \
 			no-docs no-engine no-afalgeng no-dgram no-ui-console \
 			--sysroot="$SYSROOT" \
 			-Wl,-rpath,"$PREFIX/lib" -Wl,-z,noexecstack)

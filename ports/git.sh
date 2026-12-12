@@ -4,8 +4,6 @@
 # Built with git's own Makefile (it only builds in-tree: the source is
 # copied to build/git/obj).  uname_S is a name config.mak.uname does not
 # know - its "Minix" section describes MINIX 3.1 (no curl, no expat, ...).
-#   NO_PTHREADS  libmthread is cooperative: threaded pack/grep/index gain
-#                nothing and a blocked worker would stall everything
 #   NO_MMAP      pread-based emulation; MINIX file mmap has no MAP_SHARED
 #                writeback and git needs none of it
 #   NO_ICONV     multibyte locales/iconv modules are not reliable in base
@@ -31,7 +29,7 @@ git_make() {
 		LDFLAGS="-L$SYSROOT$PREFIX/lib -Wl,-rpath,$PREFIX/lib -Wl,-z,noexecstack" \
 		CURL_CONFIG=false CURL_CFLAGS= \
 		CURL_LDFLAGS="-lcurl -lssl -lcrypto -lz" \
-		NO_PTHREADS=YesPlease NO_MMAP=YesPlease NO_ICONV=YesPlease \
+		NO_MMAP=YesPlease NO_ICONV=YesPlease \
 		NO_PERL=YesPlease NO_PYTHON=YesPlease NO_TCLTK=YesPlease \
 		NO_GETTEXT=YesPlease NO_INSTALL_HARDLINKS=YesPlease \
 		INSTALL_SYMLINKS=YesPlease NO_REGEX= NO_NSEC=YesPlease \
