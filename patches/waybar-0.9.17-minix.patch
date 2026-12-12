@@ -1,30 +1,6 @@
-diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' -x subprojects a/include/modules/simpleclock.hpp b/include/modules/simpleclock.hpp
---- a/include/modules/simpleclock.hpp	2023-01-11 10:39:30.000000000 +0000
-+++ b/include/modules/simpleclock.hpp	2026-12-08 08:29:26.436479273 +0000
-@@ -10,11 +10,20 @@
- class Clock : public ALabel {
-  public:
-   Clock(const std::string&, const Json::Value&);
-+#ifdef __minix
-+  ~Clock();
-+#else
-   ~Clock() = default;
-+#endif
-   auto update() -> void;
- 
-  private:
-+#ifdef __minix
-+  sigc::connection timer_;
-+  int64_t last_tick_ = -1;
-+#else
-   util::SleeperThread thread_;
-+#endif
- };
- 
- }  // namespace waybar::modules
 diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' -x subprojects a/include/modules/sway/ipc/client.hpp b/include/modules/sway/ipc/client.hpp
---- a/include/modules/sway/ipc/client.hpp	2023-01-11 10:39:30.000000000 +0000
-+++ b/include/modules/sway/ipc/client.hpp	2026-12-01 18:44:05.335828464 +0000
+--- a/include/modules/sway/ipc/client.hpp	2023-01-11 12:39:30.000000000 +0200
++++ b/include/modules/sway/ipc/client.hpp	2026-12-01 20:44:05.335828464 +0200
 @@ -6,8 +6,10 @@
  #include <unistd.h>
  
@@ -37,8 +13,8 @@ diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' -x subprojects a/incl
  #include "ipc.hpp"
  #include "util/sleeper_thread.hpp"
 diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' -x subprojects a/include/util/command.hpp b/include/util/command.hpp
---- a/include/util/command.hpp	2023-01-11 10:39:30.000000000 +0000
-+++ b/include/util/command.hpp	2026-12-01 18:43:34.176749740 +0000
+--- a/include/util/command.hpp	2023-01-11 12:39:30.000000000 +0200
++++ b/include/util/command.hpp	2026-12-01 20:43:34.176749740 +0200
 @@ -45,8 +45,12 @@
    pid_t ret;
  
@@ -65,8 +41,8 @@ diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' -x subprojects a/incl
        spdlog::debug("waitpid failed: {}", strerror(errno));
      } else {
 diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' -x subprojects a/include/util/format.hpp b/include/util/format.hpp
---- a/include/util/format.hpp	2023-01-11 10:39:30.000000000 +0000
-+++ b/include/util/format.hpp	2026-12-01 18:44:05.335828464 +0000
+--- a/include/util/format.hpp	2023-01-11 12:39:30.000000000 +0200
++++ b/include/util/format.hpp	2026-12-01 20:44:05.335828464 +0200
 @@ -93,7 +93,7 @@
  struct formatter<Glib::ustring> : formatter<std::string> {
    template <typename FormatContext>
@@ -76,44 +52,9 @@ diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' -x subprojects a/incl
    }
  };
  }  // namespace fmt
-diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' -x subprojects a/include/util/sleeper_thread.hpp b/include/util/sleeper_thread.hpp
---- a/include/util/sleeper_thread.hpp	2023-01-11 10:39:30.000000000 +0000
-+++ b/include/util/sleeper_thread.hpp	2026-12-01 18:43:34.176749740 +0000
-@@ -16,11 +16,17 @@
-  * a method may result in a `std::terminate` call.
-  */
- class CancellationGuard {
-+#ifdef __minix
-+ public:
-+  CancellationGuard() {}
-+  ~CancellationGuard() {}
-+#else
-   int oldstate;
- 
-  public:
-   CancellationGuard() { pthread_setcancelstate(PTHREAD_CANCEL_DISABLE, &oldstate); }
-   ~CancellationGuard() { pthread_setcancelstate(oldstate, &oldstate); }
-+#endif
- };
- 
- class SleeperThread {
-@@ -76,11 +82,13 @@
-       do_run_ = false;
-     }
-     condvar_.notify_all();
-+#ifndef __minix
-     auto handle = thread_.native_handle();
-     if (handle != 0) {
-       // TODO: find a proper way to terminate thread...
-       pthread_cancel(handle);
-     }
-+#endif
-   }
- 
-   ~SleeperThread() {
 diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' -x subprojects a/src/client.cpp b/src/client.cpp
---- a/src/client.cpp	2023-01-11 10:39:30.000000000 +0000
-+++ b/src/client.cpp	2026-12-01 19:03:37.502860069 +0000
+--- a/src/client.cpp	2023-01-11 12:39:30.000000000 +0200
++++ b/src/client.cpp	2026-12-01 21:03:37.502860069 +0200
 @@ -225,7 +225,8 @@
      spdlog::set_level(spdlog::level::from_str(log_level));
    }
@@ -125,8 +66,8 @@ diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' -x subprojects a/src/
    if (!gdk_display) {
      throw std::runtime_error("Can't find display");
 diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' -x subprojects a/src/main.cpp b/src/main.cpp
---- a/src/main.cpp	2023-01-11 10:39:30.000000000 +0000
-+++ b/src/main.cpp	2026-12-01 18:59:57.852286514 +0000
+--- a/src/main.cpp	2023-01-11 12:39:30.000000000 +0200
++++ b/src/main.cpp	2026-12-01 20:59:57.852286514 +0200
 @@ -12,6 +12,7 @@
  std::list<pid_t> reap;
  volatile bool reload;
@@ -174,8 +115,8 @@ diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' -x subprojects a/src/
  
      auto ret = 0;
 diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' -x subprojects a/src/modules/custom.cpp b/src/modules/custom.cpp
---- a/src/modules/custom.cpp	2023-01-11 10:39:30.000000000 +0000
-+++ b/src/modules/custom.cpp	2026-12-01 18:44:05.336828467 +0000
+--- a/src/modules/custom.cpp	2023-01-11 12:39:30.000000000 +0200
++++ b/src/modules/custom.cpp	2026-12-01 20:44:05.336828467 +0200
 @@ -59,7 +59,8 @@
      if (getline(&buff, &len, fp_) == -1) {
        int exit_code = 1;
@@ -201,8 +142,8 @@ diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' -x subprojects a/src/
  
  void waybar::modules::Custom::handleEvent() {
 diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' -x subprojects a/src/modules/image.cpp b/src/modules/image.cpp
---- a/src/modules/image.cpp	2023-01-11 10:39:30.000000000 +0000
-+++ b/src/modules/image.cpp	2026-12-01 18:43:34.167749717 +0000
+--- a/src/modules/image.cpp	2023-01-11 12:39:30.000000000 +0200
++++ b/src/modules/image.cpp	2026-12-01 20:43:34.167749717 +0200
 @@ -34,9 +34,13 @@
  }
  
@@ -217,54 +158,9 @@ diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' -x subprojects a/src/
  }
  
  auto waybar::modules::Image::update() -> void {
-diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' -x subprojects a/src/modules/simpleclock.cpp b/src/modules/simpleclock.cpp
---- a/src/modules/simpleclock.cpp	2023-01-11 10:39:30.000000000 +0000
-+++ b/src/modules/simpleclock.cpp	2026-12-08 08:29:26.436394373 +0000
-@@ -1,9 +1,27 @@
- #include "modules/simpleclock.hpp"
- 
- #include <time.h>
-+#ifdef __minix
-+#include <glibmm/main.h>
-+#endif
- 
- waybar::modules::Clock::Clock(const std::string& id, const Json::Value& config)
-     : ALabel(config, "clock", id, "{:%H:%M}", 60) {
-+#ifdef __minix
-+  // libmthread is cooperative. GTK's poll loop does not schedule a clock
-+  // worker, so update on the main context and keep wall-clock alignment.
-+  timer_ = Glib::signal_timeout().connect([this] {
-+    auto now = std::chrono::system_clock::now().time_since_epoch();
-+    auto tick = std::chrono::duration_cast<std::chrono::seconds>(now).count() /
-+                std::max<int64_t>(1, interval_.count());
-+    if (tick != last_tick_) {
-+      update();
-+      last_tick_ = tick;
-+    }
-+    return true;
-+  }, 1000);
-+  update();
-+#else
-   thread_ = [this] {
-     dp.emit();
-     auto now = std::chrono::system_clock::now();
-@@ -12,8 +30,13 @@
-     /* sleep until the next projected time */
-     thread_.sleep_for(interval_ - diff);
-   };
-+#endif
- }
- 
-+#ifdef __minix
-+waybar::modules::Clock::~Clock() { timer_.disconnect(); }
-+#endif
-+
- auto waybar::modules::Clock::update() -> void {
-   tzset();  // Update timezone information
-   auto now = std::chrono::system_clock::now();
 diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' -x subprojects a/src/modules/sway/ipc/client.cpp b/src/modules/sway/ipc/client.cpp
---- a/src/modules/sway/ipc/client.cpp	2023-01-11 10:39:30.000000000 +0000
-+++ b/src/modules/sway/ipc/client.cpp	2026-12-01 18:44:05.335828464 +0000
+--- a/src/modules/sway/ipc/client.cpp	2023-01-11 12:39:30.000000000 +0200
++++ b/src/modules/sway/ipc/client.cpp	2026-12-01 20:44:05.335828464 +0200
 @@ -1,5 +1,7 @@
  #include "modules/sway/ipc/client.hpp"
  
