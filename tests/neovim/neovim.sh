@@ -3,8 +3,9 @@
 # from the ports (ports/neovim.sh, PUC Lua 5.1, libuv with the MINIX
 # platform).
 #   scripted  (headless) version/Lua engine, Ex substitute + write, Lua
-#             with vim.uv: filesystem requests (libuv's synchronous
-#             threadpool on MINIX), timers, vim.system() (spawn + pipes),
+#             with vim.uv: filesystem requests (libuv's threadpool),
+#             a worker running while the loop ticks (kernel threads),
+#             timers, vim.system() (spawn + pipes),
 #             a pty job (forkpty), tree-sitter parsers (dlopen'ed .so),
 #             filetype detection, help tags, UTF-8
 #   terminal  (unless NOTERM=1) Hyprland; SUPER+Return opens
@@ -54,6 +55,22 @@ vim.wait(5000, function() return done.stat ~= nil and done.write end, 10)
 print(done.stat, done.write, vim.uv.now() - t0 < 5000)'
 is "vim.uv fs requests (threadpool)" "$(cat fsreq.out)" "14 true true"
 is "file written by fs requests" "$(cat w.txt)" "written"
+# A threadpool worker computes while the loop keeps running timers: only
+# real (kernel) threads can do both; inline or cooperative work cannot.
+lua work '
+local ticks, during, result = 0, nil, nil
+local t = vim.uv.new_timer()
+t:start(10, 10, function() ticks = ticks + 1 end)
+local w = vim.uv.new_work(function(n)
+  local s = 0
+  for i = 1, n do s = s + i % 7 end
+  return s
+end, function(s) result = s; during = ticks end)
+w:queue(200000000)
+vim.wait(60000, function() return result ~= nil end, 10)
+t:stop()
+print(result, during ~= nil and during > 3)'
+is "threadpool worker runs alongside the loop" "$(cat work.out)" "599999998 true"
 lua timer '
 local n = 0
 local t = vim.uv.new_timer()

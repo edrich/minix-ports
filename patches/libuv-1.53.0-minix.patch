@@ -33,57 +33,6 @@ diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/include/uv/unix.h b
  # include "uv/posix.h"
  #endif
  
-diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/src/threadpool.c b/src/threadpool.c
---- a/src/threadpool.c	2026-09-24 16:33:47.000000000 +0200
-+++ b/src/threadpool.c	2026-12-10 18:25:35.073478410 +0200
-@@ -235,6 +235,16 @@
-   uv__queue_init(&slow_io_pending_wq);
-   uv__queue_init(&run_slow_work_message);
- 
-+#if defined(__minix)
-+  /* MINIX threads are cooperative: no worker threads, uv__work_submit()
-+   * runs the work inline. */
-+  if (threads != default_threads)
-+    uv__free(threads);
-+  threads = NULL;
-+  nthreads = 0;
-+  return;
-+#endif
-+
-   if (uv_sem_init(&sem, 0))
-     abort();
- 
-@@ -261,7 +271,7 @@
- 
- 
- static void init_once(void) {
--#ifndef _WIN32
-+#if !defined(_WIN32) && !defined(__minix)
-   /* Re-initialize the threadpool after fork.
-    * Note that this discards the global mutex and condition as well
-    * as the work queue.
-@@ -282,7 +292,21 @@
-   w->loop = loop;
-   w->work = work;
-   w->done = done;
-+#if defined(__minix)
-+  /* MINIX threads (libmthread) are cooperative: a worker thread would
-+   * never run while the loop thread blocks in poll(), so a queued request
-+   * would wait forever.  Run the work here; the completion is delivered
-+   * by the loop (uv__work_done) as usual, never from inside this call. */
-+  (void) kind;
-+  w->work(w);
-+  uv_mutex_lock(&loop->wq_mutex);
-+  w->work = NULL;
-+  uv__queue_insert_tail(&loop->wq, &w->wq);
-+  uv_async_send(&loop->wq_async);
-+  uv_mutex_unlock(&loop->wq_mutex);
-+#else
-   post(&w->wq, kind);
-+#endif
- }
- 
- 
 diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/src/unix/core.c b/src/unix/core.c
 --- a/src/unix/core.c	2026-09-24 16:33:47.000000000 +0200
 +++ b/src/unix/core.c	2026-12-10 18:30:40.270037368 +0200
@@ -325,49 +274,18 @@ diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/src/unix/minix.c b/
 +  *count = n;
 +  return 0;
 +}
-diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/src/unix/signal.c b/src/unix/signal.c
---- a/src/unix/signal.c	2026-09-24 16:33:47.000000000 +0200
-+++ b/src/unix/signal.c	2026-12-10 18:34:54.332762232 +0200
-@@ -62,6 +62,9 @@
- static void uv__signal_global_reinit(void);
- 
- static void uv__signal_global_init(void) {
-+#if !defined(__minix)
-+  /* MINIX libmthread has no pthread_atfork(): a forked child that keeps
-+   * using libuv shares the parent's signal lock pipe. */
-   if (uv__signal_lock_pipefd[0] == -1)
-     /* pthread_atfork can register before and after handlers, one
-      * for each child. This only registers one for the child. That
-@@ -71,6 +74,7 @@
-      */
-     if (pthread_atfork(NULL, NULL, &uv__signal_global_reinit))
-       abort();
-+#endif
- 
-   uv__signal_global_reinit();
- }
 diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/src/unix/thread.c b/src/unix/thread.c
 --- a/src/unix/thread.c	2026-09-24 16:33:47.000000000 +0200
-+++ b/src/unix/thread.c	2026-12-10 18:34:15.464174033 +0200
-@@ -895,7 +895,7 @@
-     abort();
++++ b/src/unix/thread.c	2026-12-12 10:19:01.918193023 +0200
+@@ -909,7 +909,7 @@
+     return UV__ERR(errno);
+   return 0;
  }
- 
--#if defined(_AIX) || defined(__MVS__) || defined(__PASE__)
-+#if defined(_AIX) || defined(__MVS__) || defined(__PASE__) || defined(__minix)
+-#elif defined(__NetBSD__)
++#elif defined(__NetBSD__) || defined(__minix)
  int uv__thread_setname(const char* name) {
-   return UV_ENOSYS;
- }
-@@ -936,7 +936,8 @@
- #if (defined(__ANDROID_API__) && __ANDROID_API__ < 26) || \
-     defined(_AIX) || \
-     defined(__MVS__) || \
--    defined(__PASE__)
-+    defined(__PASE__) || \
-+    defined(__minix)
- int uv__thread_getname(uv_thread_t* tid, char* name, size_t size) {
-   return UV_ENOSYS;
- }
+   char namebuf[UV_PTHREAD_MAX_NAMELEN_NP];
+   strncpy(namebuf, name, sizeof(namebuf) - 1);
 diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/src/unix/udp.c b/src/unix/udp.c
 --- a/src/unix/udp.c	2026-09-24 16:33:47.000000000 +0200
 +++ b/src/unix/udp.c	2026-12-10 18:30:40.271162167 +0200
@@ -387,3 +305,15 @@ diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/src/unix/udp.c b/sr
      !defined(QNX_IOPKT)
    int err;
    union uv__sockaddr mcast_addr;
+diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/src/uv-common.h b/src/uv-common.h
+--- a/src/uv-common.h	2026-09-24 16:33:47.000000000 +0200
++++ b/src/uv-common.h	2026-12-12 10:19:01.919111476 +0200
+@@ -456,7 +456,7 @@
+ # define UV_PTHREAD_MAX_NAMELEN_NP 32767
+ #elif defined(__APPLE__)
+ # define UV_PTHREAD_MAX_NAMELEN_NP 64
+-#elif defined(__NetBSD__) || defined(__illumos__)
++#elif defined(__NetBSD__) || defined(__illumos__) || defined(__minix)
+ # define UV_PTHREAD_MAX_NAMELEN_NP PTHREAD_MAX_NAMELEN_NP
+ #elif defined (__linux__)
+ # define UV_PTHREAD_MAX_NAMELEN_NP 16

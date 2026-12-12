@@ -7,7 +7,8 @@
 # toolchain (static try-compiles) and "finds" every library: preset them.
 # CMake does not set UNIX for the unknown Minix system: neovim's config.h
 # and its if(UNIX) link of libm and libutil (forkpty) need it.  Threads:
-# -lpthread (= libmthread) by hand.  No execinfo backtraces.
+# -lpthread (NetBSD libpthread, kernel threads) by hand.  No execinfo
+# backtraces.
 #
 # Cross-building: neovim runs generators at build time.  A native neovim
 # (its own bundled dependencies, LuaJIT) is built once into host/nvim and

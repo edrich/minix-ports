@@ -1,9 +1,8 @@
 # libuv 1.53.0: event loop library for neovim (and luv).  The patch adds a
 # MINIX platform: src/unix/minix.c (procfs system information), the
-# posix-poll backend like Haiku/QNX, and a synchronous threadpool - MINIX
-# threads are cooperative, so a worker could never run while the loop
-# blocks in poll(); work runs inline and its completion still goes
-# through the loop.  Static library.
+# posix-poll backend like Haiku/QNX, and NetBSD's thread-name calls.  The
+# threadpool runs on real worker threads since MINIX has kernel threads
+# (Phase 13.5; before, work ran inline).  Static library.
 VERSION=1.53.0
 URL=https://github.com/libuv/libuv/archive/v$VERSION.tar.gz
 TARBALL=libuv-$VERSION.tar.gz
