@@ -1,0 +1,270 @@
+diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/Source/JavaScriptCore/heap/BlockDirectory.cpp b/Source/JavaScriptCore/heap/BlockDirectory.cpp
+--- a/Source/JavaScriptCore/heap/BlockDirectory.cpp	2024-08-19 13:10:16.236131400 +0200
++++ b/Source/JavaScriptCore/heap/BlockDirectory.cpp	2026-12-12 15:41:36.359150627 +0200
+@@ -61,8 +61,9 @@
+ {
+     // FIXME: We should figure out a solution for Windows and PlayStation.
+     // QNX doesn't have mincore(), though the information can be had. But since all mapped
+-    // pages are resident, does it matter?
+-#if OS(UNIX) && !PLATFORM(PLAYSTATION) && !OS(QNX)
++    // pages are resident, does it matter?  MINIX has no mincore() and no
++    // paging to disk either.
++#if OS(UNIX) && !PLATFORM(PLAYSTATION) && !OS(QNX) && !OS(MINIX)
+     size_t pageSize = WTF::pageSize();
+     ASSERT(!(MarkedBlock::blockSize % pageSize));
+     auto numberOfPagesInMarkedBlock = MarkedBlock::blockSize / pageSize;
+diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/Source/ThirdParty/xdgmime/src/xdgmime.c b/Source/ThirdParty/xdgmime/src/xdgmime.c
+--- a/Source/ThirdParty/xdgmime/src/xdgmime.c	2024-02-14 23:58:10.327272700 +0200
++++ b/Source/ThirdParty/xdgmime/src/xdgmime.c	2026-12-12 17:07:10.682914888 +0200
+@@ -259,7 +259,12 @@
+ 
+   xdg_data_dirs = getenv ("XDG_DATA_DIRS");
+   if (xdg_data_dirs == NULL)
++#ifdef __minix
++    /* MINIX: packages (shared-mime-info) live under /usr/pkg. */
++    xdg_data_dirs = "/usr/pkg/share/:/usr/local/share/:/usr/share/";
++#else
+     xdg_data_dirs = "/usr/local/share/:/usr/share/";
++#endif
+ 
+   ptr = xdg_data_dirs;
+ 
+diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/Source/WebKit/UIProcess/Launcher/glib/ProcessLauncherGLib.cpp b/Source/WebKit/UIProcess/Launcher/glib/ProcessLauncherGLib.cpp
+--- a/Source/WebKit/UIProcess/Launcher/glib/ProcessLauncherGLib.cpp	2024-08-19 13:20:06.696465000 +0200
++++ b/Source/WebKit/UIProcess/Launcher/glib/ProcessLauncherGLib.cpp	2026-12-12 15:50:05.506318443 +0200
+@@ -202,7 +202,11 @@
+     argv[i++] = const_cast<char*>(realExecutablePath.data());
+     argv[i++] = processIdentifier.get();
+     argv[i++] = webkitSocket.get();
++#if OS(LINUX)
++    // The pid socket exists on Linux only (AuxiliaryProcessMain expects it
++    // there only).
+     argv[i++] = pidSocket.get();
++#endif
+ #if ENABLE(DEVELOPER_MODE)
+     if (configureJSCForTesting)
+         argv[i++] = const_cast<char*>("--configure-jsc-for-testing");
+diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/Source/WTF/wtf/InlineASM.h b/Source/WTF/wtf/InlineASM.h
+--- a/Source/WTF/wtf/InlineASM.h	2024-08-19 13:10:18.465141500 +0200
++++ b/Source/WTF/wtf/InlineASM.h	2026-12-12 15:37:04.898722316 +0200
+@@ -43,11 +43,11 @@
+ #define THUMB_FUNC_PARAM(name)
+ #endif
+ 
+-#if (OS(LINUX) || OS(FREEBSD) || OS(QNX)) && CPU(X86_64)
++#if (OS(LINUX) || OS(FREEBSD) || OS(QNX) || OS(MINIX)) && CPU(X86_64)
+ #define GLOBAL_REFERENCE(name) #name "@plt"
+ #elif CPU(X86) && COMPILER(MINGW)
+ #define GLOBAL_REFERENCE(name) "@" #name "@4"
+-#elif OS(LINUX) && CPU(X86) && defined(__PIC__)
++#elif (OS(LINUX) || OS(MINIX)) && CPU(X86) && defined(__PIC__)
+ #define GLOBAL_REFERENCE(name) SYMBOL_STRING(name) "@plt"
+ #else
+ #define GLOBAL_REFERENCE(name) SYMBOL_STRING(name)
+@@ -71,6 +71,7 @@
+     || OS(OPENBSD)             \
+     || OS(HPUX)                \
+     || OS(NETBSD)              \
++    || OS(MINIX)               \
+     || OS(QNX)
+     // ELF platform
+ #define HIDE_SYMBOL(name) ".hidden " #name
+@@ -89,6 +90,7 @@
+     || OS(OPENBSD)             \
+     || OS(HURD)                \
+     || OS(NETBSD)              \
++    || OS(MINIX)               \
+     || OS(QNX)                 \
+     || COMPILER(MINGW)
+     // GNU as-compatible syntax.
+diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/Source/WTF/wtf/linux/RealTimeThreads.cpp b/Source/WTF/wtf/linux/RealTimeThreads.cpp
+--- a/Source/WTF/wtf/linux/RealTimeThreads.cpp	2024-08-19 12:57:47.717855500 +0200
++++ b/Source/WTF/wtf/linux/RealTimeThreads.cpp	2026-12-12 15:36:30.607774292 +0200
+@@ -71,6 +71,7 @@
+     m_discardRealTimeKitProxyTimer.setPriority(RunLoopSourcePriority::ReleaseUnusedResourcesTimer);
+ #endif
+ 
++#if OS(LINUX)
+     callOnMainThread([] {
+         struct sigaction action;
+         sigemptyset(&action.sa_mask);
+@@ -82,6 +83,7 @@
+         action.sa_flags = SA_SIGINFO;
+         sigaction(SIGXCPU, &action, nullptr);
+     });
++#endif
+ }
+ 
+ void RealTimeThreads::registerThread(Thread& thread)
+@@ -122,6 +124,10 @@
+ {
+     ASSERT(isMainThread());
+ 
++#if !OS(LINUX)
++    // No real-time scheduling classes or kernel thread ids outside Linux.
++    UNUSED_PARAM(thread);
++#else
+     struct sched_param param;
+     param.sched_priority = std::clamp(s_realTimeThreadPriority, sched_get_priority_min(SCHED_RR), sched_get_priority_max(SCHED_RR));
+     auto error = sched_setscheduler(thread.id(), SCHED_RR | SCHED_RESET_ON_FORK, &param);
+@@ -132,14 +138,19 @@
+         LOG_ERROR("Failed to set thread %d as real time: %s", thread.id(), safeStrerror(error).data());
+ #endif
+     }
++#endif
+ }
+ 
+ void RealTimeThreads::demoteThreadFromRealTime(const Thread& thread)
+ {
+     ASSERT(isMainThread());
+ 
++#if OS(LINUX)
+     struct sched_param param = { };
+     sched_setscheduler(thread.id(), SCHED_OTHER | SCHED_RESET_ON_FORK, &param);
++#else
++    UNUSED_PARAM(thread);
++#endif
+ }
+ 
+ void RealTimeThreads::demoteAllThreadsFromRealTime()
+diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/Source/WTF/wtf/MemoryPressureHandler.cpp b/Source/WTF/wtf/MemoryPressureHandler.cpp
+--- a/Source/WTF/wtf/MemoryPressureHandler.cpp	2024-08-19 13:10:18.470141600 +0200
++++ b/Source/WTF/wtf/MemoryPressureHandler.cpp	2026-12-12 15:36:59.944022111 +0200
+@@ -65,7 +65,7 @@
+ }
+ 
+ MemoryPressureHandler::MemoryPressureHandler()
+-#if OS(LINUX) || OS(FREEBSD) || OS(QNX)
++#if OS(LINUX) || OS(FREEBSD) || OS(QNX) || OS(MINIX)
+     : m_holdOffTimer(RunLoop::main(), this, &MemoryPressureHandler::holdOffTimerFired)
+ #elif OS(WINDOWS)
+     : m_windowsMeasurementTimer(RunLoop::main(), this, &MemoryPressureHandler::windowsMeasurementTimerFired)
+diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/Source/WTF/wtf/MemoryPressureHandler.h b/Source/WTF/wtf/MemoryPressureHandler.h
+--- a/Source/WTF/wtf/MemoryPressureHandler.h	2024-08-19 13:10:18.471141600 +0200
++++ b/Source/WTF/wtf/MemoryPressureHandler.h	2026-12-12 15:36:53.268856216 +0200
+@@ -92,7 +92,7 @@
+ 
+     WTF_EXPORT_PRIVATE void setShouldUsePeriodicMemoryMonitor(bool);
+ 
+-#if OS(LINUX) || OS(FREEBSD) || OS(QNX)
++#if OS(LINUX) || OS(FREEBSD) || OS(QNX) || OS(MINIX)
+     WTF_EXPORT_PRIVATE void triggerMemoryPressureEvent(bool isCritical);
+ #endif
+ 
+@@ -255,7 +255,7 @@
+     Win32Handle m_lowMemoryHandle;
+ #endif
+ 
+-#if OS(LINUX) || OS(FREEBSD) || OS(QNX)
++#if OS(LINUX) || OS(FREEBSD) || OS(QNX) || OS(MINIX)
+     RunLoop::Timer m_holdOffTimer;
+     void holdOffTimerFired();
+ #endif
+diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/Source/WTF/wtf/PlatformOS.h b/Source/WTF/wtf/PlatformOS.h
+--- a/Source/WTF/wtf/PlatformOS.h	2024-02-14 23:58:10.457271800 +0200
++++ b/Source/WTF/wtf/PlatformOS.h	2026-12-12 15:36:53.268732006 +0200
+@@ -116,6 +116,11 @@
+ #define WTF_OS_QNX 1
+ #endif
+ 
++/* OS(MINIX) - MINIX 3 (NetBSD userland, kernel threads, no SA_SIGINFO) */
++#if defined(__minix)
++#define WTF_OS_MINIX 1
++#endif
++
+ /* OS(WINDOWS) - Any version of Windows */
+ #if defined(WIN32) || defined(_WIN32)
+ #define WTF_OS_WINDOWS 1
+@@ -129,6 +134,7 @@
+     || OS(FUCHSIA)          \
+     || OS(HURD)             \
+     || OS(LINUX)            \
++    || OS(MINIX)            \
+     || OS(NETBSD)           \
+     || OS(OPENBSD)          \
+     || defined(unix)        \
+diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/Source/WTF/wtf/posix/CPUTimePOSIX.cpp b/Source/WTF/wtf/posix/CPUTimePOSIX.cpp
+--- a/Source/WTF/wtf/posix/CPUTimePOSIX.cpp	2024-02-14 23:58:10.533271300 +0200
++++ b/Source/WTF/wtf/posix/CPUTimePOSIX.cpp	2026-12-12 15:36:30.600123962 +0200
+@@ -47,10 +47,18 @@
+ 
+ Seconds CPUTime::forCurrentThread()
+ {
++#if !defined(CLOCK_THREAD_CPUTIME_ID)
++    // MINIX: no per-thread CPU clock; use the process' CPU time.
++    struct rusage resource { };
++    int ret = getrusage(RUSAGE_SELF, &resource);
++    RELEASE_ASSERT(!ret);
++    return timevalToSeconds(resource.ru_utime) + timevalToSeconds(resource.ru_stime);
++#else
+     struct timespec ts { };
+     int ret = clock_gettime(CLOCK_THREAD_CPUTIME_ID, &ts);
+     RELEASE_ASSERT(!ret);
+     return Seconds(ts.tv_sec) + Seconds::fromNanoseconds(ts.tv_nsec);
++#endif
+ }
+ 
+ }
+diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/Source/WTF/wtf/posix/ThreadingPOSIX.cpp b/Source/WTF/wtf/posix/ThreadingPOSIX.cpp
+--- a/Source/WTF/wtf/posix/ThreadingPOSIX.cpp	2024-08-19 13:10:18.499141700 +0200
++++ b/Source/WTF/wtf/posix/ThreadingPOSIX.cpp	2026-12-12 15:36:53.269118086 +0200
+@@ -203,8 +203,16 @@
+         sigemptyset(&action.sa_mask);
+         sigaddset(&action.sa_mask, signal);
+ 
++#if defined(SA_SIGINFO)
+         action.sa_sigaction = &signalHandlerSuspendResume;
+         action.sa_flags = SA_RESTART | SA_SIGINFO;
++#else
++#if HAVE(MACHINE_CONTEXT)
++#error "the suspend/resume handler needs the ucontext argument"
++#endif
++        action.sa_handler = [](int signal) { signalHandlerSuspendResume(signal, nullptr, nullptr); };
++        action.sa_flags = SA_RESTART;
++#endif
+ 
+         // Theoretically, this can have race conditions but currently, there is no way to deal with it,
+         // plus, we do not expect that this initialization is executed concurrently with the other
+diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/Source/WTF/wtf/threads/Signals.cpp b/Source/WTF/wtf/threads/Signals.cpp
+--- a/Source/WTF/wtf/threads/Signals.cpp	2024-08-19 13:10:18.517141800 +0200
++++ b/Source/WTF/wtf/threads/Signals.cpp	2026-12-12 15:36:30.608217851 +0200
+@@ -390,14 +390,25 @@
+         Config::AssertNotFrozenScope assertScope;
+         if (!handlers.useMach) {
+             struct sigaction action;
++#if defined(SA_SIGINFO)
+             action.sa_sigaction = jscSignalHandler;
++#else
++            action.sa_handler = [](int sig) {
++                siginfo_t info { };
++                jscSignalHandler(sig, &info, nullptr);
++            };
++#endif
+             auto result = sigfillset(&action.sa_mask);
+             RELEASE_ASSERT(!result);
+             // Do not block this signal since it is used on non-Darwin systems to suspend and resume threads.
+             RELEASE_ASSERT(g_wtfConfig.isThreadSuspendResumeSignalConfigured);
+             result = sigdelset(&action.sa_mask, g_wtfConfig.sigThreadSuspendResume);
+             RELEASE_ASSERT(!result);
++#if defined(SA_SIGINFO)
+             action.sa_flags = SA_SIGINFO;
++#else
++            action.sa_flags = 0;
++#endif
+             auto systemSignals = toSystemSignal(signal);
+             result = sigaction(std::get<0>(systemSignals), &action, &handlers.oldActions[offsetForSystemSignal(std::get<0>(systemSignals))]);
+             if (std::get<1>(systemSignals))
+diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/Source/WTF/wtf/unix/MemoryPressureHandlerUnix.cpp b/Source/WTF/wtf/unix/MemoryPressureHandlerUnix.cpp
+--- a/Source/WTF/wtf/unix/MemoryPressureHandlerUnix.cpp	2024-08-19 12:57:47.718855400 +0200
++++ b/Source/WTF/wtf/unix/MemoryPressureHandlerUnix.cpp	2026-12-12 15:36:53.268986916 +0200
+@@ -143,6 +143,10 @@
+         return 0;
+ 
+     return static_cast<size_t>(info.rss);
++#elif OS(MINIX)
++    // No per-process resident size interface; the generic footprint (0)
++    // keeps the memory pressure logic from acting on bogus numbers.
++    return memoryFootprint();
+ #else
+ #error "Missing a platform specific way of determining the memory usage"
+ #endif

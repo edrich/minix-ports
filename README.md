@@ -174,6 +174,14 @@ for t in blit foot mouse git vim links netsurf desktop desktop-shell; do
     ARCH=amd64 ./test-$t.sh || exit
 done
 ARCH=amd64 SPROF=1 ./test-perf.sh
+# WPE WebKit and cog (Phase 13.6; harfbuzz again, now with ICU).
+for p in icu harfbuzz sqlite3 libpsl nghttp2 libsoup3 glib-networking \
+    libtasn1 libwebp libgpg-error libgcrypt shared-mime-info libwpe \
+    wpebackend-fdo wpewebkit cog; do
+    ARCH=amd64 ./build-port.sh $p || exit
+done
+ARCH=amd64 ./test-wpewebkit.sh
+ARCH=amd64 ./test-cog.sh
 ```
 
 The products are separate from i386: `build/amd64/`, `tc/amd64/`,
@@ -340,6 +348,42 @@ NONET=1 ./test-git.sh       # local part only
   `dhcpcd -qM -4 -w em0` configures it (the desktop image does so at boot
   through `/etc/ifconfig.em0`).
 
+### WPE WebKit and cog (Phase 13.6)
+
+```
+./test-wpewebkit.sh     # gate: jsc, a page in a headless view, https
+./test-cog.sh           # gate: cog under Hyprland: click, typing, resize, close
+  desk$ cog -P wl https://example.com/
+```
+
+- WPE WebKit 2.44.4 (the last release that paints with cairo) and cog
+  0.18.4, a single-window browser shell, on its Wayland platform.  A modern
+  engine: current CSS, ES2023 JavaScript, Web Workers, https/HTTP2.
+- JavaScriptCore runs on its portable interpreter (C_LOOP): no JIT and no
+  WebAssembly, so script-heavy sites are slow; system malloc instead of
+  bmalloc/libpas.  No media (GStreamer), WebGL, accessibility, sandbox or
+  Web Inspector; see the list in `ports/wpewebkit.sh`.
+- Needs MINIX kernel threads (Phase 13): WebKit runs a UI, a web and a
+  network process with many threads each.  OS fixes it needed (minix
+  tree): `mmap(MAP_ALIGNED)`, partial `munmap()` of huge regions,
+  `posix_memalign()` beyond the page size, passing a UNIX socket over
+  itself, more select slots, select results for a thread whose stack
+  another thread's fork made copy-on-write, epoll from several threads,
+  and ld.elf_so's own error messages.
+- `patches/wpewebkit-2.44.4-minix.patch`: `OS(MINIX)` in WTF (a Unix
+  without `SA_SIGINFO`, per-thread CPU clocks, `mincore()` or resident
+  size), no Linux real-time threads or pid socket.  WebKit's own xdgmime
+  (and GLib's, in the glib patch) also look in `/usr/pkg/share`, where
+  the `shared-mime-info` port puts the MIME database: without it local
+  files are shown as text.
+- The headless gate draws through WPEBackend-fdo's SHM export with Mesa's
+  software EGL (`LIBGL_ALWAYS_SOFTWARE=1`) in the web process; amd64 needs
+  `MEM=2048` (the default of both gates there), i386 1024.
+- CMake ports: `cross/cmake-minix-project.cmake` (included after
+  `project()`) corrects CMake's generic defaults for MINIX, such as
+  `CMAKE_DL_LIBS` (no libdl); the pkg-config sysroot is now a find root of
+  `cross/cmake-minix.cmake`.
+
 ### llvmpipe (Phase 12)
 
 ```
@@ -486,11 +530,10 @@ done
 NOPREPARE=1 ./test-desktop.sh         # terminal, session stop, and rc autostart
 ```
 
-Pango resolves Fontconfig requests synchronously on MINIX. Its background
-queue otherwise depends on workers that can be starved while GTK blocks in
-its main loop. Waybar's simple clock uses a GLib timer for the same reason;
-it checks wall-clock interval boundaries and disconnects the timer when
-removed. Waybar runs without a session D-Bus service. Threaded optional
+Since MINIX has kernel threads (Phase 13.5), Pango resolves Fontconfig
+requests on its background thread and Waybar's clock uses its upstream
+sleeper thread, as on other systems. Waybar runs without a session D-Bus
+service. Threaded optional
 modules (such as custom commands or Hyprland IPC modules) are not covered by
 this port's gate; the default workspace module uses the Wayland protocol.
 
