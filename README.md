@@ -267,6 +267,12 @@ there.
   sysroot, crtbegin/crtend from gcc, dynamic linker
   `/usr/libexec/ld.elf_so`), plus `netbsd-stdint.h` in `tm_file` and
   `extra_parts` in `libgcc/config.host` so crtbegin/crtend are built.
+- binutils' `elf32-i386-minix` vector is the generic i386 one under its own
+  name, defined right after it in `bfd/elf32-i386.c`.  Until 2026-12-13 it
+  was defined after the VxWorks variant and inherited its backend
+  (target OS VxWorks, its symbol hooks, PLT symbols): links worked, but
+  `ld -s` (gcc -s, Rust `strip = true`) died on a BFD assertion.  i386
+  links made before then were made with that backend.
 
 ## Test
 

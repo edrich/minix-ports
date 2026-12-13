@@ -41,12 +41,12 @@ diff --git a/bfd/elf32-i386.c b/bfd/elf32-i386.c
 index 7d573e7e..62ba5dc9 100644
 --- a/bfd/elf32-i386.c
 +++ b/bfd/elf32-i386.c
-@@ -4727,3 +4727,15 @@ elf32_iamcu_elf_object_p (bfd *abfd)
- #define elf32_bed				elf32_i386_vxworks_bed
+@@ -4489,6 +4489,19 @@
  
  #include "elf32-target.h"
-+
-+/* MINIX support.  */
+ 
++/* MINIX support: the generic target under its own name (defined here, before
++   the FreeBSD, Solaris, ... and VxWorks variants change the backend).  */
 +
 +#undef	TARGET_LITTLE_SYM
 +#define TARGET_LITTLE_SYM		i386_elf32_minix_vec
@@ -57,6 +57,10 @@ index 7d573e7e..62ba5dc9 100644
 +#define elf32_bed			elf32_i386_minix_bed
 +
 +#include "elf32-target.h"
++
+ /* FreeBSD support.  */
+ 
+ #undef	TARGET_LITTLE_SYM
 diff --git a/bfd/targets.c b/bfd/targets.c
 index 0d5d73ba..f2b11106 100644
 --- a/bfd/targets.c
