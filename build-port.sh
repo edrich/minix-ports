@@ -1,6 +1,13 @@
 #!/bin/sh
 # build-port.sh - cross-build one port into rootfs/usr/pkg (guest /usr/pkg).
 #
+# port_install installs into the port's stage, build/<arch>/<name>/stage
+# (DESTDIR), which is then copied into the rootfs: the stage is the
+# port's file list, the input of pkg/mkpkg.py (Phase 17).  Configure and
+# build still see DESTDIR = the rootfs (netsurf installs its internal
+# static libraries there while building); a recipe reads what earlier
+# ports installed from $SYSROOT$PREFIX, never from $DESTDIR.
+#
 #   ./build-port.sh <name> [clean]              # amd64 (default)
 #   ARCH=i386 ./build-port.sh <name> [clean]    # 32-bit
 #
@@ -165,7 +172,9 @@ autotools_install() {
 	make -C "$BUILD/obj" install DESTDIR="$DESTDIR"
 	# libtool archives carry absolute paths into the guest prefix; they
 	# only confuse later cross links.
-	find "$DESTDIR$PREFIX/lib" -name '*.la' -delete
+	if [ -d "$DESTDIR$PREFIX/lib" ]; then
+		find "$DESTDIR$PREFIX/lib" -name '*.la' -delete
+	fi
 }
 
 # Rust crates (Phase 14), with the MINIX std of build-rust.sh.
@@ -248,5 +257,13 @@ port_install() {
 
 port_configure
 port_build
+ROOTFS=$DESTDIR
+STAGE="$BUILD/stage"
+rm -rf "$STAGE"
+mkdir -p "$STAGE$PREFIX"
+DESTDIR=$STAGE
 port_install
-echo "build-port: $NAME $VERSION installed into $DESTDIR$PREFIX"
+DESTDIR=$ROOTFS
+# -a keeps hard links (Mesa's DRI drivers are one file, several names)
+cp -a "$STAGE/." "$ROOTFS/"
+echo "build-port: $NAME $VERSION installed into $ROOTFS$PREFIX (stage $STAGE)"

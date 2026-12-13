@@ -69,8 +69,8 @@ port_install() {
 	_l="$HOST/llvm-$ARCH"
 	mkdir -p "$HOST/bin" "$_l/bin"
 	cp "$HERE/build/llvm-host/bin/llvm-config" "$_l/bin/"
-	ln -sfn "$DESTDIR$PREFIX/lib" "$_l/lib"
-	ln -sfn "$DESTDIR$PREFIX/include" "$_l/include"
+	ln -sfn "$SYSROOT$PREFIX/lib" "$_l/lib"
+	ln -sfn "$SYSROOT$PREFIX/include" "$_l/include"
 	sed -e "s|@TARGET@|$TARGET|g" -e "s|@SYSROOT@|$SYSROOT|g" \
 	    -e "s|@L@|$_l|g" -e "s|@TRIPLE@|$(llvm_triple)|g" \
 	    "$HERE/cross/llvm-config-minix.in" > "$HOST/bin/$TARGET-llvm-config"

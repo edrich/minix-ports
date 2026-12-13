@@ -671,6 +671,38 @@ GOOS=minix GOARCH=amd64 host/go/bin/go build ...   # cross build
   avoids it on an older image.  The gate checks the screendump for
   lazygit's selection bar.
 
+## Packages (Phase 17)
+
+```
+../minix/docker/dev.sh ./build-port.sh <port>   # also fills build/amd64/<port>/stage
+pkg/mkpkgs.py [port...]   # -> build/amd64/packages/All/*.tgz + pkg_summary.gz
+./test-pkg.sh             # gate: pkg_add lazygit (+ deps) on a clean MINIX, pkg_delete
+```
+
+- `build-port.sh` runs `port_install` with `DESTDIR` = the port's stage
+  (`build/<arch>/<port>/stage`), then copies the stage into the rootfs.
+  The stage is the port's file list.  Configure and build still see
+  `DESTDIR` = the rootfs; a recipe reads earlier ports' files from
+  `$SYSROOT$PREFIX`, never from `$DESTDIR`.
+- Packages are pkgsrc binary packages for the base system's pkg_install
+  (20130131): `pkg_add`, `pkg_info`, `pkg_delete`, `pkg_admin check`,
+  database in `/usr/pkg/var/db/pkg`.  `+BUILD_INFO` says `OPSYS=Minix`,
+  `MACHINE_ARCH=x86_64`, `OS_VERSION=` the tree's `OS_RELEASE`.  ELF files
+  are stripped; static libraries and headers stay (native builds).
+- Dependencies: every ELF file's `DT_NEEDED`, mapped to the package that
+  ships the library (base system libraries need none), plus the recipe's
+  `DEPENDS=` for what ELF does not show (programs run, data, fonts).
+  `pkg_add` installs them from `PKG_PATH` (a directory or URL).
+- Recipe metadata, all optional: `COMMENT` (else the first line of the
+  recipe's comment), `HOMEPAGE`, `LICENSE`, `CATEGORIES`, `DEPENDS`,
+  `PKGREVISION` (rebuild of the same version: `-<version>nb<N>`),
+  `PKGVERSION` (when `VERSION` is no package version, e.g. a commit).
+- `pkg/closure.py pkg_summary.gz <pkg>...` lists the package files a set
+  of packages needs (test-pkg.sh copies lazygit's onto the payload disk).
+- In the guest: `PKG_PATH=/path/to/All pkg_add lazygit`.  Root's login
+  `PATH` (etc/root/dot.profile) has /usr/pkg/bin; the harness shell
+  does not.
+
 ## Desktop image (Hyprland session)
 
 `run-hyprland.sh` makes `build/desktop/minix-desktop.img` (the OS image +

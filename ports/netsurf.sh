@@ -29,7 +29,7 @@ port_configure() {
 	# in-tree build on a copy; -u: edits in src/ reach the copy
 	mkdir -p "$BUILD/obj"
 	cp -au "$SRC/." "$BUILD/obj/"
-	_x="$DESTDIR/usr/pkg/share/wayland-protocols/stable/xdg-shell/xdg-shell.xml"
+	_x="$SYSROOT$PREFIX/share/wayland-protocols/stable/xdg-shell/xdg-shell.xml"
 	_d="$BUILD/obj/libnsfb/src/surface"
 	[ -f "$_d/xdg-shell-protocol.c" ] || {
 		wayland-scanner client-header "$_x" "$_d/xdg-shell-client-protocol.h"

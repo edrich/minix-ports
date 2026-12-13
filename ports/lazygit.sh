@@ -9,6 +9,11 @@
 VERSION=0.68.0
 URL=https://github.com/jesseduffield/lazygit/archive/refs/tags/v$VERSION.tar.gz
 TARBALL=lazygit-$VERSION.tar.gz
+COMMENT="Simple terminal UI for git commands"
+HOMEPAGE=https://github.com/jesseduffield/lazygit
+LICENSE=mit
+CATEGORIES=devel
+DEPENDS=git
 
 port_configure() { :; }
 port_build() {

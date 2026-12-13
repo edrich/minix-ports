@@ -1,0 +1,3 @@
+gcc-runtime: GCC's shared runtime library libgcc_s.so.1 (unwinder, emutls),
+taken from the cross toolchain (tc/<arch>/<target>/lib) by
+ports/gcc-runtime.sh.  The guest has no libgcc_s of its own.

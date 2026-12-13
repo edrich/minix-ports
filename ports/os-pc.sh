@@ -20,7 +20,7 @@ Cflags: -I${includedir}
 PC
 	# The zlib port (1.3.1, /usr/pkg) installs its own zlib.pc: do not
 	# replace it with the base one, whichever of the two is built first.
-	[ -e "$DESTDIR$PREFIX/lib/libz.so.1" ] && return 0
+	[ -e "$SYSROOT$PREFIX/lib/libz.so.1" ] && return 0
 	cat > "$_pc/zlib.pc" <<'PC'
 prefix=/usr
 libdir=${prefix}/lib
