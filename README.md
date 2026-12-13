@@ -676,7 +676,11 @@ GOOS=minix GOARCH=amd64 host/go/bin/go build ...   # cross build
 ```
 ../minix/docker/dev.sh ./build-port.sh <port>   # also fills build/amd64/<port>/stage
 pkg/mkpkgs.py [port...]   # -> build/amd64/packages/All/*.tgz + pkg_summary.gz
+pkg/signrepo.sh           # -> pkg_summary.gz.sig (after every mkpkgs run)
 ./test-pkg.sh             # gate: pkg_add lazygit (+ deps) on a clean MINIX, pkg_delete
+./test-mpkg.sh            # gate: the mpkg client over HTTP (needs the mpkg package)
+pkg/publish.py --dry-run  # what publishing to GitHub Releases would do
+pkg/publish.py            # publish (gh, logged in)
 ```
 
 - `build-port.sh` runs `port_install` with `DESTDIR` = the port's stage
@@ -702,6 +706,45 @@ pkg/mkpkgs.py [port...]   # -> build/amd64/packages/All/*.tgz + pkg_summary.gz
 - In the guest: `PKG_PATH=/path/to/All pkg_add lazygit`.  Root's login
   `PATH` (etc/root/dot.profile) has /usr/pkg/bin; the harness shell
   does not.
+- Package file names keep only `[A-Za-z0-9._-]` (`libsigc__-2.12.1.tgz`
+  for `libsigc++-2.12.1`): GitHub renames other characters in asset
+  names.  `FILE_NAME` in pkg_summary gives the file.
+
+### mpkg, the client (`local/mpkg`, Rust)
+
+```
+pkg_add https://github.com/edrich/minix-ports/releases/download/packages-minix-3.4.0-amd64/mpkg-0.1.0.tgz
+mpkg update | search WORD... | info PKG... | list
+mpkg install PKG... | upgrade [PKG...] | remove [-r] PKG... | autoremove | clean
+```
+
+- The repository: `MPKG_REPO`, else `repo =` in `/usr/pkg/etc/mpkg.conf`
+  (example in /usr/pkg/share/examples/mpkg), else the GitHub release
+  `packages-minix-<OS_RELEASE>-amd64` of this repository.  An https or
+  http URL, a `file://` URL or a directory.
+- Trust: `pkg_summary.gz.sig` is the ed25519 signature (hex) of
+  `pkg_summary.gz`; the index holds every package's SHA-256.  mpkg
+  refuses an index no trusted key signed, and a package whose checksum
+  differs, before changing anything.  Trusted keys: the minix-ports key
+  built in (`local/mpkg/keys/minix-ports.pub`), plus
+  `/usr/pkg/etc/mpkg/keys/*.pub`.  The private key is
+  `~/.config/minix-ports/pkg-signing-key.pem` (`MPKG_SIGNING_KEY`), never
+  in this repository; `pkg/signrepo.sh` refuses any other key.
+- mpkg plans (dependencies first; a dependency is upgraded only when the
+  installed version does not match the pattern), downloads into
+  `/usr/pkg/var/cache/mpkg`, checks, then runs `pkg_add` (`-A` for
+  dependencies, `-U` to upgrade) and `pkg_delete`: pkg_install's database
+  stays the truth, and `pkg_info`/`pkg_admin` keep working.
+- Downloads go through the base system's libfetch (as pkg_add's): https,
+  redirects (GitHub's), and GitHub's 4 KB header lines, which the base
+  `ftp(1)` rejected before minix 4fb68f365.
+- GitHub Releases have no directory listing, so `PKG_PATH=<release URL>
+  pkg_add <name>` cannot work; pkg_add takes the full file URL (above).
+- Versions compare as pkgsrc's (`alpha` < `beta` < `rc` < release < `pl`,
+  `nbN` last); unit tests: `cargo test` with a stock toolchain.
+- `pkg/publish.py` checks the signature and every checksum, uploads new or
+  changed packages (by asset digest), the index last, then deletes assets
+  the index no longer names.
 
 ## Desktop image (Hyprland session)
 

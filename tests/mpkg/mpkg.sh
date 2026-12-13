@@ -1,0 +1,76 @@
+#!/bin/sh
+# mpkg.sh BASEURL - in-guest part of test-mpkg.sh (Phase 17): mpkg against
+# the host's test repositories (tests/mpkg/mkrepos.py) over HTTP, $1/gh
+# answering with a redirect as GitHub Releases do.  Bootstrap with the base
+# system's pkg_add, then mpkg update/search/info/install/list/upgrade/
+# remove/autoremove; a broken signature and a swapped package refused.
+B=$1
+PATH=/sbin:/usr/sbin:/bin:/usr/bin:/usr/pkg/sbin:/usr/pkg/bin; export PATH
+fails=0
+ok() { echo "MPKG: ok   $*"; }
+bad() { echo "MPKG: FAIL $*"; fails=$((fails + 1)); }
+has() { grep -q -- "$1" /tmp/out; }
+npkgs() { pkg_info 2>/dev/null | wc -l | tr -d ' '; }
+
+dhcpcd -qM -4 -w em0 > /dev/null 2>&1 && ok "network (DHCP on em0)" || bad "dhcp"
+
+# Bootstrap: the base pkg_add over http, through the redirect, by full
+# URL (GitHub Releases has no directory listing for PKG_PATH patterns).
+if pkg_add $B/gh/mpkg-0.1.0.tgz > /tmp/out 2>&1; then
+	ok "bootstrap: pkg_add $B/gh/mpkg-0.1.0.tgz"
+else
+	bad "bootstrap pkg_add:"; cat /tmp/out
+fi
+v=$(mpkg version 2>&1)
+[ "$v" = "mpkg 0.1.0" ] && ok "$v runs" || bad "mpkg version: $v"
+
+export MPKG_REPO=$B/gh
+mpkg update > /tmp/out 2>&1 && has "packages, signed by key b18989747edb566b" &&
+    ok "update: $(grep signed /tmp/out)" || { bad "update:"; cat /tmp/out; }
+mpkg search terminal git > /tmp/out 2>&1 && has "lazygit-0.68.0" &&
+    ok "search: $(cat /tmp/out)" || { bad "search:"; cat /tmp/out; }
+mpkg info lazygit > /tmp/out 2>&1 && has "Depends on:  git>=2.52.0" && has "Installed:   no" &&
+    ok "info lazygit" || { bad "info:"; cat /tmp/out; }
+
+# A repository whose signature does not match: refused, nothing kept.
+MPKG_REPO=$B/bad mpkg update > /tmp/out 2>&1 && bad "bad signature accepted" ||
+    { has "does not match a trusted key" && ok "bad signature refused" || { bad "bad repo:"; cat /tmp/out; }; }
+# A package file that is not the signed one: refused before installing.
+MPKG_REPO=$B/evil mpkg -y install lazygit > /tmp/out 2>&1 && bad "swapped package accepted" ||
+    { has "checksum mismatch" && ok "swapped package refused" || { bad "evil repo:"; cat /tmp/out; }; }
+[ "$(npkgs)" = 1 ] && ok "nothing installed from it" || bad "$(npkgs) packages after the evil repo"
+
+mpkg -y install lazygit > /tmp/out 2>&1 && ok "install lazygit" || { bad "install:"; cat /tmp/out; }
+grep -E "^  |packages? \(" /tmp/out
+for p in lazygit git openssl zlib gcc-runtime; do
+	pkg_info -qe $p || bad "$p not installed"
+done
+lazygit --version | grep -q "version=0.68.0" && ok "lazygit runs" || bad "lazygit does not run"
+mpkg list > /tmp/out 2>&1
+has '^\*git-2.52.0' && has '^ lazygit-0.68.0' && has '^ mpkg-0.1.0' &&
+    ok "list: dependencies marked" || { bad "list:"; cat /tmp/out; }
+mpkg -y install lazygit > /tmp/out 2>&1 && has "is installed" && ok "install again: already installed" ||
+    { bad "install again:"; cat /tmp/out; }
+
+# Upgrade: the next repository has zlib-1.3.1nb1.
+MPKG_REPO=$B/next mpkg -y upgrade > /tmp/out 2>&1 && ok "upgrade" || { bad "upgrade:"; cat /tmp/out; }
+grep "^  " /tmp/out
+[ "$(pkg_info -e zlib)" = zlib-1.3.1nb1 ] && ok "zlib is now $(pkg_info -e zlib)" || bad "zlib: $(pkg_info -e zlib)"
+rm -rf /tmp/r && mkdir /tmp/r && cd /tmp/r && git init -q && echo x > x && git add x &&
+    git -c user.name=t -c user.email=t@t commit -qm x && ok "git works after the upgrade" || bad "git after upgrade"
+cd /
+MPKG_REPO=$B/next mpkg -y upgrade > /tmp/out 2>&1 && has "Nothing to do" && ok "upgrade again: nothing to do" ||
+    { bad "upgrade again:"; cat /tmp/out; }
+
+# Removing.
+mpkg -y remove git > /tmp/out 2>&1 && bad "removed git that lazygit needs" ||
+    { has "needed by lazygit" && ok "remove git refused: needed by lazygit" || { bad "remove git:"; cat /tmp/out; }; }
+mpkg -y remove lazygit > /tmp/out 2>&1 && has "no longer needed" && ok "remove lazygit: $(grep 'no longer' /tmp/out)" ||
+    { bad "remove lazygit:"; cat /tmp/out; }
+mpkg -y autoremove > /tmp/out 2>&1 && ok "autoremove" || { bad "autoremove:"; cat /tmp/out; }
+[ "$(pkg_info -e mpkg)" = mpkg-0.1.0 ] && [ "$(npkgs)" = 1 ] && ok "only mpkg is left" ||
+    { bad "left:"; pkg_info; }
+[ ! -e /usr/pkg/bin/git ] && [ ! -e /usr/pkg/bin/lazygit ] && ok "their files are gone" || bad "files left"
+mpkg clean > /tmp/out 2>&1 && ok "$(cat /tmp/out)" || bad "clean"
+
+if [ $fails = 0 ]; then echo MPKG-OK; else echo "MPKG: $fails failed"; fi

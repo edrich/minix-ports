@@ -7,7 +7,7 @@ build-port.sh installs every port into build/<arch>/<port>/stage; this
 makes pkgsrc binary packages of those stages, the format MINIX's base
 pkg_install (pkg_add, pkg_delete, pkg_info; version 20130131) reads:
 
-    DIR/All/<name>-<version>[nb<rev>].tgz
+    DIR/All/<name>-<version>[nb<rev>].tgz  (other than [A-Za-z0-9._-] -> _)
     DIR/pkg_summary.gz       the repository index (pkg_summary(5))
 
 A package is a gzipped tar: +CONTENTS (the packing list), +COMMENT,
@@ -151,6 +151,9 @@ class Port:
         self.meta = recipe_meta(name, arch)
         self.version = pkg_version(name, self.meta)
         self.pkgname = "%s-%s" % (name, self.version)
+        # The file name: GitHub Releases renames other characters in asset
+        # names (libsigc++); pkg_summary's FILE_NAME gives it to clients.
+        self.fname = re.sub(r"[^A-Za-z0-9._-]", "_", self.pkgname) + ".tgz"
         self.files = []     # paths relative to the prefix, sorted
         self.dirs = []      # empty directories
         self.outside = []   # stage paths outside the prefix
@@ -294,9 +297,9 @@ def make_package(port, index, baselibs, tools, out, osrel, machine_arch):
     ]
 
     os.makedirs(os.path.join(out, "All"), exist_ok=True)
-    fname = port.pkgname + ".tgz"
+    fname = port.fname
     # older versions of this package (not glib-networking for glib)
-    old = re.compile(re.escape(port.name) + r"-[0-9][^-]*\.tgz$")
+    old = re.compile(re.escape(fname.rsplit("-", 1)[0]) + r"-[0-9][^-]*\.tgz$")
     for f in os.listdir(os.path.join(out, "All")):
         if old.match(f) and f != fname:
             os.unlink(os.path.join(out, "All", f))
@@ -415,7 +418,7 @@ def main():
     if not a.ports:
         # a full run: drop packages of ports or versions that are gone
         alldir = os.path.join(out, "All")
-        keep = {ALL_PORTS[n].pkgname + ".tgz" for n in want}
+        keep = {ALL_PORTS[n].fname for n in want}
         if os.path.isdir(alldir):
             for f in os.listdir(alldir):
                 if f.endswith(".tgz") and f not in keep:
