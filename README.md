@@ -509,8 +509,9 @@ cd <crate> && ../minix-ports/cargo-minix.sh build --release   # (in the containe
   `patches/rust-library-<nightly>-minix.patch` (regenerate with
   `rust/regen-library-patch.sh`; `./build-rust.sh clean` re-extracts).
   The patch makes MINIX std fall back where MINIX lacks the calls: no
-  accept4, clock_nanosleep, cpusets or sigaltstack (no stack-overflow
-  handler), no librt; `current_exe()` from `AT_SUN_EXECNAME`; the
+  cpusets, no librt; `current_exe()` from `AT_SUN_EXECNAME`; accept4,
+  clock_nanosleep and (amd64 only, where MINIX has `SA_SIGINFO`) the
+  stack-overflow handler on a sigaltstack are NetBSD's; the
   vendored `libc` crate (0.2.191, used through a `[patch]`) gets a minix
   link block.  Unwinding uses libc's unwinder (NetBSD libunwind).
 - Cargo does not notice a rebuilt std (nor edits to the build-std sources:
@@ -535,7 +536,10 @@ cd <crate> && ../minix-ports/cargo-minix.sh build --release   # (in the containe
   than fit in 512 bytes (Rust binaries have nine on amd64); VFS gives
   the full path in `AT_SUN_EXECNAME` for programs under a mount point;
   libc's unwinder no longer double-counts `DW_CFA_GNU_args_size` (all
-  i386 Rust backtraces and panics failed with END_OF_STACK).
+  i386 Rust backtraces and panics failed with END_OF_STACK).  And (2026-12-13) accept4/paccept, clock_nanosleep, sigaltstack and,
+  on amd64, `SA_SIGINFO` handlers with the fault address: the gate's
+  stdcheck overflows the main and a named thread's stack and expects
+  std's "has overflowed its stack" message.
 
 ## Desktop image (Hyprland session)
 

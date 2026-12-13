@@ -10,7 +10,7 @@ diff -ruN a/std/build.rs b/std/build.rs
          || target_os == "openbsd"
          || target_os == "freebsd"
 diff -ruN a/std/src/sys/env_consts.rs b/std/src/sys/env_consts.rs
---- a/std/src/sys/env_consts.rs	2026-12-13 08:21:36.548177519 +0000
+--- a/std/src/sys/env_consts.rs	2026-12-13 09:40:20.661095456 +0000
 +++ b/std/src/sys/env_consts.rs	2026-12-13 07:38:03.849271539 +0000
 @@ -202,7 +202,18 @@
      pub const EXE_EXTENSION: &str = "";
@@ -32,20 +32,8 @@ diff -ruN a/std/src/sys/env_consts.rs b/std/src/sys/env_consts.rs
  pub mod os {
      pub const FAMILY: &str = "unix";
      pub const OS: &str = "netbsd";
-diff -ruN a/std/src/sys/net/connection/socket/unix.rs b/std/src/sys/net/connection/socket/unix.rs
---- a/std/src/sys/net/connection/socket/unix.rs	2026-12-13 08:21:36.553773861 +0000
-+++ b/std/src/sys/net/connection/socket/unix.rs	2026-12-13 07:38:03.849762880 +0000
-@@ -249,7 +249,7 @@
-                 target_os = "illumos",
-                 target_os = "linux",
-                 target_os = "hurd",
--                any(target_os = "netbsd", target_os = "minix"),
-+                target_os = "netbsd", // not MINIX
-                 target_os = "openbsd",
-                 target_os = "cygwin",
-             ) => unsafe {
 diff -ruN a/std/src/sys/pal/unix/mod.rs b/std/src/sys/pal/unix/mod.rs
---- a/std/src/sys/pal/unix/mod.rs	2026-12-13 08:21:36.556963281 +0000
+--- a/std/src/sys/pal/unix/mod.rs	2026-12-13 09:40:20.670004852 +0000
 +++ b/std/src/sys/pal/unix/mod.rs	2026-12-13 07:38:03.849886920 +0000
 @@ -322,12 +322,18 @@
          #[link(name = "pthread")]
@@ -68,19 +56,20 @@ diff -ruN a/std/src/sys/pal/unix/mod.rs b/std/src/sys/pal/unix/mod.rs
          #[link(name = "pthread")]
          unsafe extern "C" {}
 diff -ruN a/std/src/sys/pal/unix/stack_overflow/mod.rs b/std/src/sys/pal/unix/stack_overflow/mod.rs
---- a/std/src/sys/pal/unix/stack_overflow/mod.rs	2026-12-13 08:21:36.557567221 +0000
-+++ b/std/src/sys/pal/unix/stack_overflow/mod.rs	2026-12-13 07:38:03.849977101 +0000
-@@ -16,7 +16,7 @@
+--- a/std/src/sys/pal/unix/stack_overflow/mod.rs	2026-12-13 09:40:20.670550902 +0000
++++ b/std/src/sys/pal/unix/stack_overflow/mod.rs	2026-12-13 09:39:13.199889723 +0000
+@@ -16,7 +16,8 @@
          target_os = "dragonfly",
          target_os = "hurd",
          target_os = "macos",
 -        any(target_os = "netbsd", target_os = "minix"),
-+        target_os = "netbsd", // not MINIX: no sigaltstack(2) there
++        target_os = "netbsd",
++        all(target_os = "minix", target_arch = "x86_64"), // MINIX: siginfo_t on amd64 only
          target_os = "openbsd",
          target_os = "solaris",
          target_os = "illumos",
 diff -ruN a/std/src/sys/paths/unix.rs b/std/src/sys/paths/unix.rs
---- a/std/src/sys/paths/unix.rs	2026-12-13 08:21:36.559906672 +0000
+--- a/std/src/sys/paths/unix.rs	2026-12-13 09:40:20.672923071 +0000
 +++ b/std/src/sys/paths/unix.rs	2026-12-13 07:38:03.850034211 +0000
 @@ -205,7 +205,40 @@
      }
@@ -124,30 +113,9 @@ diff -ruN a/std/src/sys/paths/unix.rs b/std/src/sys/paths/unix.rs
  pub fn current_exe() -> io::Result<PathBuf> {
      fn sysctl() -> io::Result<PathBuf> {
          unsafe {
-diff -ruN a/std/src/sys/thread/mod.rs b/std/src/sys/thread/mod.rs
---- a/std/src/sys/thread/mod.rs	2026-12-13 08:21:36.566074263 +0000
-+++ b/std/src/sys/thread/mod.rs	2026-12-13 07:38:03.850128721 +0000
-@@ -62,7 +62,7 @@
-         pub use unix::set_name;
-         #[cfg(any(
-             target_os = "freebsd",
--            any(target_os = "netbsd", target_os = "minix"),
-+            target_os = "netbsd", // not MINIX: no clock_nanosleep
-             target_os = "linux",
-             target_os = "android",
-             target_os = "solaris",
-@@ -137,7 +137,7 @@
- 
- #[cfg(not(any(
-     target_os = "freebsd",
--    any(target_os = "netbsd", target_os = "minix"),
-+    target_os = "netbsd", // not MINIX: no clock_nanosleep
-     target_os = "linux",
-     target_os = "android",
-     target_os = "solaris",
 diff -ruN a/std/src/sys/thread/unix.rs b/std/src/sys/thread/unix.rs
---- a/std/src/sys/thread/unix.rs	2026-12-13 08:21:36.566517584 +0000
-+++ b/std/src/sys/thread/unix.rs	2026-12-13 07:38:03.850203651 +0000
+--- a/std/src/sys/thread/unix.rs	2026-12-13 09:40:20.679420999 +0000
++++ b/std/src/sys/thread/unix.rs	2026-12-13 09:39:13.199469443 +0000
 @@ -231,7 +231,7 @@
                  }
              }
@@ -157,26 +125,8 @@ diff -ruN a/std/src/sys/thread/unix.rs b/std/src/sys/thread/unix.rs
              {
                  unsafe {
                      let set = libc::_cpuset_create();
-@@ -558,7 +558,7 @@
-         // If this list changes update the MIRI chock_nanosleep shim
-         any(
-             target_os = "freebsd",
--            any(target_os = "netbsd", target_os = "minix"),
-+            target_os = "netbsd", // not MINIX
-             target_os = "linux",
-             target_os = "android",
-             target_os = "solaris",
-@@ -661,7 +661,7 @@
- // If this list changes update the MIRI chock_nanosleep shim
- #[cfg(any(
-     target_os = "freebsd",
--    any(target_os = "netbsd", target_os = "minix"),
-+    target_os = "netbsd", // not MINIX
-     target_os = "linux",
-     target_os = "android",
-     target_os = "solaris",
 diff -ruN a/unwind/src/lib.rs b/unwind/src/lib.rs
---- a/unwind/src/lib.rs	2026-12-13 08:21:36.609204614 +0000
+--- a/unwind/src/lib.rs	2026-12-13 09:40:20.722307963 +0000
 +++ b/unwind/src/lib.rs	2026-12-13 07:38:03.850384801 +0000
 @@ -204,10 +204,14 @@
  #[link(name = "unwind", kind = "static", modifiers = "-bundle")]
@@ -215,7 +165,7 @@ diff -ruN a/vendor/libc-0.2.191/src/unix/bsd/netbsdlike/netbsd/mod.rs b/vendor/l
      pub fn aio_read(aiocbp: *mut aiocb) -> c_int;
      pub fn aio_write(aiocbp: *mut aiocb) -> c_int;
 diff -ruN a/vendor/libc-0.2.191/src/unix/mod.rs b/vendor/libc-0.2.191/src/unix/mod.rs
---- a/vendor/libc-0.2.191/src/unix/mod.rs	2026-12-13 08:21:36.632709249 +0000
+--- a/vendor/libc-0.2.191/src/unix/mod.rs	2026-12-13 09:40:20.745296905 +0000
 +++ b/vendor/libc-0.2.191/src/unix/mod.rs	2026-12-13 07:38:03.850979293 +0000
 @@ -649,6 +649,12 @@
              link(name = "c", cfg(not(target_feature = "crt-static")))

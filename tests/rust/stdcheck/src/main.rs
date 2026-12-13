@@ -188,9 +188,36 @@ fn misc() -> R {
     check(format!("{:.3}", 2.0f64.sqrt()) == "1.414" && "1e3".parse::<f64>() == Ok(1000.0), "float")
 }
 
+fn recurse(n: u64) -> u64 {
+    let a = std::hint::black_box([n; 64]);
+    recurse(n + 1) + a[3]
+}
+
+// A stack overflow, of the main thread and of another one, is reported by
+// std's handler (on the alternate signal stack) and aborts.
+fn overflow() -> R {
+    use std::os::unix::process::ExitStatusExt;
+    let me = env::current_exe().map_err(e)?;
+    for (arg, name) in [("--overflow-main", "main"), ("--overflow-thread", "t1")] {
+        let o = Command::new(&me).arg(arg).output().map_err(e)?;
+        let err = String::from_utf8_lossy(&o.stderr);
+        check(err.contains(&format!("thread '{}'", name)) && err.contains("has overflowed its stack"),
+            &format!("{} message: {:?}", arg, err))?;
+        check(o.status.signal() == Some(6), &format!("{} status {:?}", arg, o.status))?;
+    }
+    Ok(())
+}
+
 fn main() {
-    let checks: [(&str, fn() -> R); 7] = [("files", files), ("process", process), ("net", net),
-        ("time", time), ("sync", sync), ("unwind", unwind), ("misc", misc)];
+    match env::args().nth(1).as_deref() {
+        Some("--overflow-main") => { recurse(0); }
+        Some("--overflow-thread") => {
+            let _ = thread::Builder::new().name("t1".into()).spawn(|| recurse(0)).unwrap().join();
+        }
+        _ => {}
+    }
+    let checks: [(&str, fn() -> R); 8] = [("files", files), ("process", process), ("net", net),
+        ("time", time), ("sync", sync), ("unwind", unwind), ("misc", misc), ("overflow", overflow)];
     let only: Vec<String> = env::args().skip(1).collect();
     let mut bad = 0;
     for (name, f) in checks {
