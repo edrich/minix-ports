@@ -12,6 +12,10 @@
 #   (extra [binaries] of the meson cross file, name=path words, e.g.
 #   llvm-config=$HOST/bin/$TARGET-llvm-config),
 #   and may override port_configure / port_build / port_install.
+#   Rust crates (URL a crates.io .crate): CARGO_BINS (binaries to
+#   install), CARGO_ARGS (cargo build options, e.g. features), and
+#   port_configure/port_build/port_install = cargo_configure/cargo_build/
+#   cargo_install (below).
 #   A recipe with LOCAL=yes and no URL builds MINIX-specific code kept in
 #   local/<name>/ (no download, no patch).
 # Patch: patches/<name>-<VERSION>-minix.patch (patch -p1), applied once
@@ -63,6 +67,8 @@ URL=
 MESON_OPTS=
 MESON_BINARIES=
 EXTRA_CFLAGS=
+CARGO_BINS=
+CARGO_ARGS=
 . "$RECIPE"
 SRCNAME=${SRCNAME:-$NAME-$VERSION}
 SRC="$HERE/src/$SRCNAME"
@@ -160,6 +166,65 @@ autotools_install() {
 	# libtool archives carry absolute paths into the guest prefix; they
 	# only confuse later cross links.
 	find "$DESTDIR$PREFIX/lib" -name '*.la' -delete
+}
+
+# Rust crates (Phase 14), with the MINIX std of build-rust.sh.
+# cargo_configure: the crate's locked dependencies vendored into
+# $BUILD/vendor, every crate that knows NetBSD made to treat MINIX the same
+# (rust/minixify.py --crates; their checksums dropped).  The libc crate
+# comes from build-rust.sh's patched copy instead ([patch] in
+# cargo-minix.sh), so the lock file must ask for that version.
+cargo_configure() {
+	. "$HERE/rust/env.sh"
+	[ -f "$BUILD/vendor/.minixified" ] && return
+	rm -rf "$BUILD/vendor"
+	(cd "$SRC" && cargo vendor --locked --versioned-dirs "$BUILD/vendor" \
+		> /dev/null)
+	for _c in "$BUILD/vendor"/libc-*; do
+		[ -d "$_c" ] || continue
+		[ "$(basename "$_c")" = "libc-$LIBC_VER" ] || {
+			echo "build-port: $NAME locks $(basename "$_c"), the MINIX" \
+			    "libc crate is $LIBC_VER" >&2
+			exit 1
+		}
+	done
+	for _c in "$BUILD/vendor"/*/; do
+		_n=$(python3 "$HERE/rust/minixify.py" --crates "$_c" |
+		    awk '{print $2}')
+		[ "$_n" = 0 ] && continue
+		python3 - "$_c.cargo-checksum.json" <<'EOT'
+import json, sys
+j = json.load(open(sys.argv[1])); j["files"] = {}
+json.dump(j, open(sys.argv[1], "w"))
+EOT
+	done
+	touch "$BUILD/vendor/.minixified"
+}
+# cargo_build: release build of the crate (CARGO_ARGS) from the vendored
+# sources.  Cargo does not notice a rebuilt std: the target directory goes
+# when std changes.  No git for build scripts (ripgrep's would report the
+# revision of minix-ports).
+cargo_build() {
+	. "$HERE/rust/env.sh"
+	_std=$(ls -l --time-style=+%s "$RUST/lib/rustlib/$RUST_TARGET/lib/"libstd-*.rlib)
+	[ "$(cat "$BUILD/.std" 2>/dev/null)" = "$_std" ] || rm -rf "$BUILD/target"
+	# In a copy of the source: the libc [patch] changes the lock file, and
+	# cargo vendor --locked needs the crate's own.
+	rsync -a --delete "$SRC/" "$BUILD/src/"
+	(cd "$BUILD/src" && GIT_DIR=/nonexistent "$HERE/cargo-minix.sh" build \
+		--release --offline \
+		--config 'source.crates-io.replace-with="minix-vendor"' \
+		--config "source.minix-vendor.directory=\"$BUILD/vendor\"" \
+		--target-dir "$BUILD/target" $CARGO_ARGS)
+	echo "$_std" > "$BUILD/.std"
+}
+cargo_install() {
+	. "$HERE/rust/env.sh"
+	mkdir -p "$DESTDIR$PREFIX/bin"
+	for _b in $CARGO_BINS; do
+		install -m 755 "$BUILD/target/$RUST_TARGET/release/$_b" \
+		    "$DESTDIR$PREFIX/bin/$_b"
+	done
 }
 
 port_configure() {

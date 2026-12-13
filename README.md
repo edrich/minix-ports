@@ -487,6 +487,8 @@ for p in lua utf8proc tree-sitter libuv luv neovim; do ./build-port.sh $p; done
 ```
 ../minix/docker/dev.sh ./build-rust.sh            # std for x86_64-unknown-minix
 ../minix/docker/dev.sh env ARCH=i386 ./build-rust.sh   # i586-unknown-minix
+../minix/docker/dev.sh ./build-port.sh ripgrep    # crates: ports/ripgrep.sh, fd.sh
+../minix/docker/dev.sh ./build-port.sh fd
 ../minix/docker/dev.sh ./test-rust.sh             # gate (ARCH=i386 likewise)
 cd <crate> && ../minix-ports/cargo-minix.sh build --release   # (in the container)
 ```
@@ -507,15 +509,29 @@ cd <crate> && ../minix-ports/cargo-minix.sh build --release   # (in the containe
   `patches/rust-library-<nightly>-minix.patch` (regenerate with
   `rust/regen-library-patch.sh`; `./build-rust.sh clean` re-extracts).
   The patch makes MINIX std fall back where MINIX lacks the calls: no
-  `*at()` (openat/unlinkat/fdopendir: path-based `ReadDir`/`remove_dir_all`),
-  no accept4, clock_nanosleep, cpusets or sigaltstack (no stack-overflow
+  accept4, clock_nanosleep, cpusets or sigaltstack (no stack-overflow
   handler), no librt; `current_exe()` from `AT_SUN_EXECNAME`; the
   vendored `libc` crate (0.2.191, used through a `[patch]`) gets a minix
   link block.  Unwinding uses libc's unwinder (NetBSD libunwind).
 - Cargo does not notice a rebuilt std (nor edits to the build-std sources:
   `build-rust.sh` always starts from an empty target dir).  After
   rebuilding std, clean the target dirs of programs built against it.
-- Needs these OS fixes (2026-12-13): libexec accepts more program headers
+- Crates as ports: a recipe with a crates.io `.crate` URL, `CARGO_BINS`,
+  `CARGO_ARGS` and the `cargo_configure`/`cargo_build`/`cargo_install`
+  helpers of build-port.sh.  `cargo_configure` vendors the locked
+  dependencies into `build/<arch>/<name>/vendor` and minixifies every
+  crate there (`minixify.py --crates`: build scripts comparing the target
+  OS with "netbsd" too; nix and rustix would otherwise take their Linux
+  code); the lock file must ask for the libc crate version of the std
+  build (0.2.191).  `cargo_build` builds in a copy of the source (the
+  libc `[patch]` rewrites the lock file), without git (ripgrep's build
+  script reported the minix-ports revision), and drops its target
+  directory when std changed.  ripgrep 16 (default features) and fd 10
+  (no jemalloc) need no patches; the gate checks them against grep and
+  find (`tests/rust/crates.sh`).
+- Needs these OS changes (2026-12-13): the *at() calls (openat, fstatat,
+  unlinkat, ... with a directory fd: std's `ReadDir`/`remove_dir_all` and
+  fd's faccessat use them); libexec accepts more program headers
   than fit in 512 bytes (Rust binaries have nine on amd64); VFS gives
   the full path in `AT_SUN_EXECNAME` for programs under a mount point;
   libc's unwinder no longer double-counts `DW_CFA_GNU_args_size` (all

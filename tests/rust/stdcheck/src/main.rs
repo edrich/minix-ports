@@ -49,6 +49,18 @@ fn files() -> R {
         .map(|x| x.unwrap().file_name().into_string().unwrap()).collect();
     names.sort();
     check(names == ["c.txt", "link", "sub"], &format!("readdir {:?}", names))?;
+    // DirEntry::metadata() is fstatat() on the directory, without following
+    for x in fs::read_dir(&d).map_err(e)? {
+        let x = x.map_err(e)?;
+        let md = x.metadata().map_err(e)?;
+        let by_path = fs::symlink_metadata(x.path()).map_err(e)?;
+        let want = md.len() == by_path.len() && match x.file_name().to_str().unwrap() {
+            "c.txt" => md.is_file() && md.len() == 24,
+            "link" => md.file_type().is_symlink(),
+            _ => md.is_dir(),
+        };
+        check(want, &format!("direntry metadata {:?}", x.file_name()))?;
+    }
     check(fs::canonicalize(d.join("sub/../c.txt")).is_ok(), "canonicalize")?;
     fs::remove_dir_all(&d).map_err(e)?;
     check(!d.exists(), "remove_dir_all")
