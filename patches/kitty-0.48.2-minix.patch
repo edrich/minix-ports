@@ -200,166 +200,9 @@ diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/kitty/threading.h b
  #else
      ret = pthread_setname_np(pthread_self(), name);
  #endif
-diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/minix/kitten.py b/minix/kitten.py
---- a/minix/kitten.py	1970-01-01 02:00:00.000000000 +0200
-+++ b/minix/kitten.py	2026-12-13 12:16:20.503014723 +0200
-@@ -0,0 +1,153 @@
-+#!/usr/pkg/bin/python3.14
-+# MINIX: a stand-in for kitty's "kitten" helper.  The real one is written
-+# in Go, which has no MINIX port.  This implements the internal commands
-+# kitty itself runs (cleanup at exit, config reload, hold-till-enter, error
-+# display); the user-facing kittens (ssh, icat, themes, ...) are missing.
-+
-+import json
-+import os
-+import shutil
-+import signal
-+import sys
-+import termios
-+import time
-+import tty
-+
-+
-+def hold_till_enter(start_with_newline: bool = True) -> None:
-+    out = sys.stdout
-+    if start_with_newline:
-+        out.write('\r\n')
-+    out.write('\x1b[1;32mPress Enter or Esc to exit\x1b[m')
-+    out.flush()
-+    try:
-+        fd = os.open(os.ctermid(), os.O_RDWR)
-+    except OSError:
-+        return
-+    try:
-+        old = termios.tcgetattr(fd)
-+        tty.setraw(fd)
-+        try:
-+            while True:
-+                c = os.read(fd, 1)
-+                if not c or c in b'\r\n\x1b\x03\x04':
-+                    break
-+        finally:
-+            termios.tcsetattr(fd, termios.TCSADRAIN, old)
-+    finally:
-+        os.close(fd)
-+        out.write('\r\n')
-+        out.flush()
-+
-+
-+def atexit() -> int:
-+    # Lines "unlink|shm_unlink|rmtree <path>" on stdin, acted on at EOF
-+    # (when kitty exits); each line is acknowledged with the line count.
-+    for s in range(1, signal.NSIG):
-+        if s not in (signal.SIGKILL, signal.SIGSTOP):
-+            try:
-+                signal.signal(s, signal.SIG_IGN)
-+            except (OSError, ValueError):
-+                pass
-+    lines = []
-+    for line in sys.stdin:
-+        lines.append(line.rstrip('\n'))
-+        print(len(lines), flush=True)
-+    rc = 0
-+    for line in lines:
-+        action, _, rest = line.partition(' ')
-+        try:
-+            if action == 'unlink':
-+                os.unlink(rest)
-+            elif action == 'rmtree':
-+                shutil.rmtree(rest)
-+            elif action == 'shm_unlink':
-+                import _posixshmem
-+                _posixshmem.shm_unlink(rest)
-+        except FileNotFoundError:
-+            pass
-+        except OSError as e:
-+            print(f'Failed to {action}: {rest} with error: {e}', file=sys.stderr)
-+            rc = 1
-+    return rc
-+
-+
-+def watch_conf(args: list) -> int:
-+    # Polls the config files' mtimes; SIGUSR1 to kitty on a change.  Exits
-+    # when kitty closes our stdin.
-+    if len(args) < 3:
-+        print('Usage: __watch_conf__ kitty_pid debounce_time_ms config_paths...', file=sys.stderr)
-+        return 1
-+    pid, paths = int(args[0]), args[2:]
-+    debounce = max(int(args[1]), 100) / 1000
-+
-+    def snapshot():
-+        ans = {}
-+        for p in paths:
-+            try:
-+                st = os.stat(p)
-+                ans[p] = (st.st_mtime_ns, st.st_size)
-+            except OSError:
-+                ans[p] = None
-+        return ans
-+
-+    import select
-+    last = snapshot()
-+    while True:
-+        r, _, _ = select.select([sys.stdin], [], [], 1.0)
-+        if r and not os.read(sys.stdin.fileno(), 4096):
-+            return 0
-+        cur = snapshot()
-+        if cur != last:
-+            time.sleep(debounce)
-+            last = snapshot()
-+            try:
-+                os.kill(pid, signal.SIGUSR1)
-+            except ProcessLookupError:
-+                return 0
-+
-+
-+def show_error(args: list) -> int:
-+    title = ''
-+    for i, a in enumerate(args):
-+        if a.startswith('--title='):
-+            title = a[len('--title='):]
-+        elif a == '--title' and i + 1 < len(args):
-+            title = args[i + 1]
-+    m = json.loads(sys.stdin.read() or '{}')
-+    if title:
-+        print(f'\x1b[31m{title}\x1b[m\n\x1b]2;{title}\x1b\\\n')
-+    print(m.get('msg', ''))
-+    if m.get('tb'):
-+        print('\n' + m['tb'])
-+    sys.stdin = open(os.ctermid())
-+    hold_till_enter()
-+    return 0
-+
-+
-+def main() -> int:
-+    args = sys.argv[1:]
-+    cmd = args[0] if args else ''
-+    if cmd == '__atexit__':
-+        return atexit()
-+    if cmd == '__watch_conf__':
-+        return watch_conf(args[1:])
-+    if cmd == '__hold_till_enter__':
-+        if len(args) > 1:
-+            try:
-+                import subprocess
-+                subprocess.run(args[1:])
-+            except OSError as e:
-+                print(e, file=sys.stderr)
-+        hold_till_enter(len(args) > 1)
-+        return 0
-+    if cmd == '__show_error__':
-+        return show_error(args[1:])
-+    print(f'kitten: {cmd or "(no command)"} is not available on MINIX'
-+          ' (the kitten helper is written in Go, which has no MINIX port)',
-+          file=sys.stderr)
-+    return 1
-+
-+
-+if __name__ == '__main__':
-+    sys.exit(main())
 diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/setup.py b/setup.py
 --- a/setup.py	2026-07-30 13:34:27.000000000 +0200
-+++ b/setup.py	2026-12-13 12:16:20.503090453 +0200
++++ b/setup.py	2026-12-13 14:36:41.645469145 +0200
 @@ -60,7 +60,9 @@
          ).group(1, 2, 3)
      )
@@ -397,14 +240,25 @@ diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/setup.py b/setup.py
      for module in modules.split():
          try:
              genv = glfw.init_env(env, pkg_config, pkg_version, at_least_version, test_compile, module)
-@@ -1267,6 +1270,10 @@
+@@ -1267,6 +1270,11 @@
  ) -> str:
      sys.stdout.flush()
      sys.stderr.flush()
 +    if args.skip_building_kitten and is_minix:
-+        # MINIX: no Go (nor a kitty that runs here to generate Go code).
++        # MINIX: generating kitten's Go code needs a kitty that runs:
++        # ports/kitty.sh builds it (Go code from gen-kitty-go.sh, in MINIX).
 +        print('Skipping building of the kitten binary because of a command line option. Build is incomplete', file=sys.stderr)
 +        return ''
      go = go_cmd()
      if not go:
          raise SystemExit('The go tool was not found on this system. Install Go')
+diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/tools/tty/tty_bsd.go b/tools/tty/tty_bsd.go
+--- a/tools/tty/tty_bsd.go	2026-07-30 13:34:27.000000000 +0200
++++ b/tools/tty/tty_bsd.go	2026-12-13 14:36:41.646986945 +0200
+@@ -1,5 +1,5 @@
+ // License: GPLv3 Copyright: 2022, Kovid Goyal, <kovid at kovidgoyal.net>
+-//go:build darwin || freebsd || openbsd || netbsd || dragonfly
++//go:build darwin || freebsd || minix || openbsd || netbsd || dragonfly
+ 
+ package tty
+ 

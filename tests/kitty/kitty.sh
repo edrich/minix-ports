@@ -6,7 +6,11 @@
 # to kitty; the harness presses it (HARNESS:INPUT:openterm), then types
 # "touch /tmp/kittyok" + Return into the terminal (HARNESS:INPUT:typecmd):
 # keyboard -> libinput -> Hyprland keybind -> kitty (OpenGL on llvmpipe)
-# -> pty -> shell.  Screendump: HARNESS:INPUT:shot.  Prints KITTY-OK.
+# -> pty -> shell.  Then the kitten (Go): "kitten @" (remote control over
+# kitty's socket) lists the windows and reads the typed command back, and
+# launches a window that runs kitten query-terminal and kitten icat (kitty's
+# logo, through POSIX shared memory: /dev/shm) inside kitty.  Screendump: HARNESS:INPUT:shot.
+# Prints KITTY-OK.
 unset LD_LIBRARY_PATH
 ulimit -c 0
 export XDG_RUNTIME_DIR=/tmp/xdg HOME=/tmp/hyprhome
@@ -43,6 +47,8 @@ cat > $HOME/.config/kitty/kitty.conf <<CFG
 font_size 13
 cursor_blink_interval 0
 update_check_interval 0
+allow_remote_control socket-only
+listen_on unix:/tmp/kitty-rc
 CFG
 cat > $CONF <<CFG
 monitor=,preferred,auto,1
@@ -98,6 +104,30 @@ i=0
 while [ ! -f /tmp/kittyok ] && [ $i -lt 40 ]; do sleep 1; i=$((i+1)); done
 typed=0; [ -f /tmp/kittyok ] && typed=1
 echo "KITTY: typed command ran=$typed after ${i}s"
+/usr/pkg/bin/kitten --version
+# kitty.conf's listen_on gets -<kitty pid> appended
+RC="/usr/pkg/bin/kitten @ --to unix:$(ls -d /tmp/kitty-rc* | head -1)"
+rcls=0
+$RC ls > /tmp/rc-ls.json 2>&1 && grep -q '"is_focused"' /tmp/rc-ls.json && rcls=1
+gettext=0
+$RC get-text > /tmp/rc-text.txt 2>&1 && grep -q 'touch /tmp/kittyok' /tmp/rc-text.txt && gettext=1
+echo "KITTY: kitten @ ls=$rcls get-text=$gettext"
+[ $rcls = 1 ] || head -5 /tmp/rc-ls.json
+cat > /tmp/kittens.sh <<'SH'
+kitten query-terminal > /tmp/qt.out 2>&1; echo "qt=$?" > /tmp/kittens.rc
+kitten icat --transfer-mode=memory --align=left /usr/pkg/lib/kitty/logo/kitty.png 2> /tmp/icat.out
+echo "icat=$?" >> /tmp/kittens.rc
+echo done >> /tmp/kittens.rc
+sleep 60
+SH
+$RC launch --type=window --title kittens sh /tmp/kittens.sh > /tmp/rc-launch.out 2>&1
+i=0
+while ! grep -q done /tmp/kittens.rc 2>/dev/null && [ $i -lt 60 ]; do sleep 1; i=$((i+1)); done
+qt=0; grep -q '^qt=0' /tmp/kittens.rc 2>/dev/null && grep -q 'kitty' /tmp/qt.out && qt=1
+icat=0; grep -q '^icat=0' /tmp/kittens.rc 2>/dev/null && icat=1
+echo "KITTY: kitten query-terminal=$qt icat=$icat after ${i}s"
+cat /tmp/qt.out /tmp/icat.out /tmp/rc-launch.out 2>/dev/null | head -20
+kittens=0; [ $rcls = 1 ] && [ $gettext = 1 ] && [ $qt = 1 ] && [ $icat = 1 ] && kittens=1
 sleep 2
 echo; echo HARNESS:INPUT:shot
 sleep 3
@@ -107,5 +137,5 @@ K=$(ps ax | grep '[/]usr/pkg/bin/kitty' | awk '{print $1}' | head -1)
 stop $H TERM
 echo "== kitty log"; grep -v '^$' $KLOG | head -40
 echo "== Hyprland log (errors)"; grep -aE 'ERR|CRIT' $LOG | head -20
-echo "KITTY: python=$py terminfo=$ti window=$term typed=$typed"
-[ $py = 1 ] && [ "$ti" = 256 ] && [ $term = 1 ] && [ $typed = 1 ] && echo KITTY-OK
+echo "KITTY: python=$py terminfo=$ti window=$term typed=$typed kittens=$kittens"
+[ $py = 1 ] && [ "$ti" = 256 ] && [ $term = 1 ] && [ $typed = 1 ] && [ $kittens = 1 ] && echo KITTY-OK
