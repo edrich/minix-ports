@@ -1,0 +1,141 @@
+diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/configure b/configure
+--- a/configure	2026-12-08 14:24:15.000000000 +0200
++++ b/configure	2026-12-13 11:45:48.777584296 +0200
+@@ -4149,6 +4149,9 @@
+ 	*-*-wasi*)
+ 	    ac_sys_system=WASI
+ 	    ;;
++	*-*-minix*)
++	    ac_sys_system=Minix
++	    ;;
+ 	*)
+ 		# for now, limit cross builds to known configurations
+ 		MACHDEP="unknown"
+@@ -4653,6 +4656,9 @@
+ 	wasm32-*-* | wasm64-*-*)
+ 		_host_ident=$host_cpu
+ 		;;
++	*-*-minix*)
++		_host_ident=$host_cpu
++		;;
+ 	*)
+ 		# for now, limit cross builds to known configurations
+ 		MACHDEP="unknown"
+@@ -7759,7 +7765,7 @@
+         PY3LIBRARY=libpython3.so
+       fi
+       ;;
+-    Linux*|GNU*|NetBSD*|FreeBSD*|DragonFly*|OpenBSD*|VxWorks*)
++    Linux*|GNU*|NetBSD*|FreeBSD*|DragonFly*|OpenBSD*|VxWorks*|Minix*)
+       LDLIBRARY='libpython$(LDVERSION).so'
+       BLDLIBRARY='-L. -lpython$(LDVERSION)'
+       RUNSHARED=LD_LIBRARY_PATH=`pwd`${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}
+@@ -13823,7 +13829,7 @@
+ 				   ;;
+ 				esac
+ 		fi;;
+-	NetBSD*|DragonFly*)
++	NetBSD*|DragonFly*|Minix*)
+ 		LDSHARED='$(CC) -shared'
+ 		LDCXXSHARED='$(CXX) -shared';;
+ 	OpenUNIX*|UnixWare*)
+@@ -13889,7 +13895,7 @@
+ 			CCSHARED="-fPIC"
+ 
+ fi;;
+-	FreeBSD*|NetBSD*|OpenBSD*|DragonFly*) CCSHARED="-fPIC";;
++	FreeBSD*|NetBSD*|OpenBSD*|DragonFly*|Minix*) CCSHARED="-fPIC";;
+ 	Haiku*) CCSHARED="-fPIC";;
+ 	OpenUNIX*|UnixWare*)
+ 		if test "$ac_cv_gcc_compat" = "yes"
+@@ -13952,7 +13958,7 @@
+ 	OpenUNIX*|UnixWare*) LINKFORSHARED="-Wl,-Bexport";;
+ 	SCO_SV*) LINKFORSHARED="-Wl,-Bexport";;
+ 	ReliantUNIX*) LINKFORSHARED="-W1 -Blargedynsym";;
+-	FreeBSD*|NetBSD*|OpenBSD*|DragonFly*)
++	FreeBSD*|NetBSD*|OpenBSD*|DragonFly*|Minix*)
+ 		if [ "`$CC -dM -E - </dev/null | grep __ELF__`" != "" ]
+ 		then
+ 			LINKFORSHARED="-Wl,--export-dynamic"
+@@ -31708,7 +31714,7 @@
+ case "$ac_sys_system" in
+   Linux*) _PYTHREAD_NAME_MAXLEN=15;;  # Linux and Android
+   SunOS*) _PYTHREAD_NAME_MAXLEN=31;;
+-  NetBSD*) _PYTHREAD_NAME_MAXLEN=15;; # gh-131268
++  NetBSD*|Minix*) _PYTHREAD_NAME_MAXLEN=15;; # gh-131268
+   Darwin) _PYTHREAD_NAME_MAXLEN=63;;
+   iOS) _PYTHREAD_NAME_MAXLEN=63;;
+   FreeBSD*) _PYTHREAD_NAME_MAXLEN=19;; # gh-131268
+diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/Include/pythread.h b/Include/pythread.h
+--- a/Include/pythread.h	2026-12-08 14:24:15.000000000 +0200
++++ b/Include/pythread.h	2026-12-13 11:45:53.739086277 +0200
+@@ -41,7 +41,7 @@
+ 
+ #if (defined(__APPLE__) || defined(__linux__) || defined(_WIN32) \
+      || defined(__FreeBSD__) || defined(__FreeBSD_kernel__) \
+-     || defined(__OpenBSD__) || defined(__NetBSD__) \
++     || defined(__OpenBSD__) || defined(__NetBSD__) || defined(__minix) \
+      || defined(__DragonFly__) || defined(_AIX))
+ #define PY_HAVE_THREAD_NATIVE_ID
+ PyAPI_FUNC(unsigned long) PyThread_get_thread_native_id(void);
+diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/Modules/posixmodule.c b/Modules/posixmodule.c
+--- a/Modules/posixmodule.c	2026-12-08 14:24:15.000000000 +0200
++++ b/Modules/posixmodule.c	2026-12-13 11:45:48.775853647 +0200
+@@ -145,6 +145,7 @@
+     defined(__OpenBSD__)   || \
+     defined(__FreeBSD__)   || \
+     defined(__NetBSD__)    || \
++    defined(__minix)       || \
+     defined(__APPLE__)
+ #  include <sys/sysctl.h>
+ #endif
+@@ -4434,7 +4435,7 @@
+             argument_unavailable_error("link", "follow_symlinks=True");
+             return NULL;
+         }
+-#elif defined(__APPLE__) || defined(__FreeBSD__) || defined(__NetBSD__) || defined(__OpenBSD__) || defined(__DragonFly__) || (defined(__sun) && defined(__SVR4))
++#elif defined(__APPLE__) || defined(__FreeBSD__) || defined(__NetBSD__) || defined(__minix) || defined(__OpenBSD__) || defined(__DragonFly__) || (defined(__sun) && defined(__SVR4))
+         if (follow_symlinks == 0) {
+             argument_unavailable_error("link", "follow_symlinks=False");
+             return NULL;
+@@ -15554,6 +15555,7 @@
+       defined(__OpenBSD__)   || \
+       defined(__FreeBSD__)   || \
+       defined(__NetBSD__)    || \
++      defined(__minix)       || \
+       defined(__APPLE__)
+     ncpu = 0;
+     size_t len = sizeof(ncpu);
+diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/Modules/_threadmodule.c b/Modules/_threadmodule.c
+--- a/Modules/_threadmodule.c	2026-12-08 14:24:15.000000000 +0200
++++ b/Modules/_threadmodule.c	2026-12-13 11:45:48.767025730 +0200
+@@ -2553,7 +2553,7 @@
+     const char *name = PyBytes_AS_STRING(name_encoded);
+ #ifdef __APPLE__
+     int rc = pthread_setname_np(name);
+-#elif defined(__NetBSD__)
++#elif defined(__NetBSD__) || defined(__minix)
+     pthread_t thread = pthread_self();
+     int rc = pthread_setname_np(thread, "%s", (void *)name);
+ #elif defined(HAVE_PTHREAD_SETNAME_NP)
+diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/Python/thread_pthread.h b/Python/thread_pthread.h
+--- a/Python/thread_pthread.h	2026-12-08 14:24:15.000000000 +0200
++++ b/Python/thread_pthread.h	2026-12-13 11:45:56.036330650 +0200
+@@ -26,7 +26,7 @@
+ #   include <sys/syscall.h>     /* syscall(SYS_thr_self) */
+ #elif defined(_AIX)
+ #   include <sys/thread.h>      /* thread_self() */
+-#elif defined(__NetBSD__)
++#elif defined(__NetBSD__) || defined(__minix)
+ #   include <lwp.h>             /* _lwp_self() */
+ #elif defined(__DragonFly__)
+ #   include <sys/lwp.h>         /* lwp_gettid() */
+@@ -405,7 +405,7 @@
+ #elif defined(_AIX)
+     tid_t native_id;
+     native_id = thread_self();
+-#elif defined(__NetBSD__)
++#elif defined(__NetBSD__) || defined(__minix)
+     lwpid_t native_id;
+     native_id = _lwp_self();
+ #elif defined(__DragonFly__)

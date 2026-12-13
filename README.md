@@ -482,6 +482,50 @@ for p in lua utf8proc tree-sitter libuv luv neovim; do ./build-port.sh $p; done
   unpatched; no PCRE, no readline.  Stands in for lazygit (Go has no
   MINIX target).
 
+### kitty (and Python)
+
+```
+for p in wayland-protocols xxhash simde lcms2 dbus python kitty; do
+	../minix/docker/dev.sh ./build-port.sh $p; done
+./test-kitty.sh     # gate: python checks, then kitty in Hyprland, typed into
+```
+
+- kitty 0.48.2: from 0.49 on the build runs the new kitty (Slang shader
+  generation), which a cross build cannot.  OpenGL 3.1 core on llvmpipe
+  through EGL, Wayland backend only.  setup.py runs under the host python
+  of the python port; `KITTY_CROSS_PLATFORM=minix` (patch) gives it the
+  target platform (no X11, no libGL, no -lrt/-ldl) and `WAYLAND_SCANNER`
+  the native scanner.  It builds in a copy of the source
+  (`build/amd64/kitty/src`; setup.py writes into its tree).
+- No kitten: the helper is Go, which has no MINIX target.
+  `minix/kitten.py` (in the patch, installed as `bin/kitten`) does the
+  internal commands kitty runs itself (`__atexit__` cleanup,
+  `__watch_conf__`, `__hold_till_enter__`, `__show_error__`); the user
+  kittens (ssh, icat, themes, ...) say they are not available.
+- Source patches: NetBSD paths for MINIX (thread names, explicit_memset,
+  <sys/endian.h>'s be16dec & co.), poll() for ppoll(), ftruncate for
+  posix_fallocate, the executable's path from AT_SUN_EXECNAME, no
+  mlock (memory is never paged out) or sigqueue (kill).
+- terminfo: kitty sets TERMINFO=lib/kitty/terminfo (ncurses format);
+  NetBSD's libterminfo opens `<TERMINFO>.cdb`, so the recipe compiles
+  kitty.terminfo with the OS tooldir's `nbtic -x` into
+  `lib/kitty/terminfo.cdb`.
+- python 3.14.11 (shared libpython, no test suite/tkinter/idle; no
+  readline or curses modules): configure learns a `Minix` system (as
+  NetBSD for shared libraries); config.site answers the cross-compile
+  questions and keeps out minix/config.h (it would define _POSIX_SOURCE),
+  <libutil.h> (MINIX's lacks forkpty) and kqueue (declared, not
+  implemented).  NetBSD code paths for thread names/ids (_lwp_self) and
+  the CPU count.  Needs the OS's aligned_alloc() (HACL BLAKE2) and the
+  getpgid() prototype (2026-12-13).  pymalloc, not mimalloc.
+- New small ports: xxhash 0.8.4 (has an rpath now: loaded first without
+  one, its libgcc_s dependency bound the base system's older
+  /usr/lib/libgcc_s for everything after it), simde, lcms2, libdbus
+  (client library only; there is no session bus, kitty just logs that).
+  wayland-protocols 1.47 (kitty wants xdg-toplevel-tag; XML only, built
+  ports are unaffected; a version bump needs `rm -rf
+  build/amd64/wayland-protocols`, its meson dir remembers the old source).
+
 ## Rust (Phase 14)
 
 ```
