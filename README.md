@@ -353,7 +353,7 @@ NONET=1 ./test-git.sh       # local part only
 ```
 ./test-wpewebkit.sh     # gate: jsc, a page in a headless view, https
 ./test-cog.sh           # gate: cog under Hyprland: click, typing, resize, close
-  desk$ cog -P wl https://example.com/
+  desk$ web https://example.com/      # or MOD+W in the session
 ```
 
 - WPE WebKit 2.44.4 (the last release that paints with cairo) and cog
@@ -376,6 +376,12 @@ NONET=1 ./test-git.sh       # local part only
   (and GLib's, in the glib patch) also look in `/usr/pkg/share`, where
   the `shared-mime-info` port puts the MIME database: without it local
   files are shown as text.
+- `patches/cog-0.18.4-minix.patch`: the Wayland platform tells WebKit its
+  activity state (visible, in a window, keyboard focus): without it typing
+  reached a page only after a click.  The MINIX keys and the `minix-web:`
+  scheme for the desktop start page are there too: without the bubblewrap
+  sandbox WebKit lets a `file:` page open only files on its own partition
+  (`/usr` vs `/`), so the start page hands typed addresses to cog.
 - The headless gate draws through WPEBackend-fdo's SHM export with Mesa's
   software EGL (`LIBGL_ALWAYS_SOFTWARE=1`) in the web process; amd64 needs
   `MEM=2048` (the default of both gates there), i386 1024.
@@ -478,11 +484,11 @@ with the screen on VNC and the serial console in the terminal:
 
 ```
 ./run-hyprland.sh           # prepare when stale, then boot (VNC :1)
-ARCH=amd64 ./run-hyprland.sh # amd64: build/amd64/desktop/, 512 MB default
+ARCH=amd64 ./run-hyprland.sh # amd64: build/amd64/desktop/; 1024 MB (i386 768) default
   minix# start-hyprland     # Hyprland as user "desk"; SUPER/ALT+Return = foot
   minix# start-hyprland ctl clients | status | stop
   minix# start-hyprland enable      # start at boot (use PERSIST=1)
-./test-desktop.sh           # gate: session as desk, foot, autostart at boot
+./test-desktop.sh           # gate: session as desk, foot, web, autostart at boot
 ARCH=amd64 ./test-desktop.sh
 ARCH=amd64 NOPREPARE=1 ./test-desktop-shell.sh
 ./test-hyprland.sh ./test-foot.sh ./test-mouse.sh ./test-blit.sh
@@ -493,6 +499,12 @@ ARCH=amd64 NOPREPARE=1 ./test-desktop-shell.sh
   `XDG_RUNTIME_DIR=/tmp/xdg-<user>`, `ulimit -c 0`), default
   `~/.config/hypr/hyprland.conf` on first start (key list in the script
   header).  Root hands over to the desktop user.
+- `desktop/web.sh` -> `/usr/pkg/bin/web` (MOD+W): cog on the start page
+  `desktop/start.html` (`/usr/pkg/share/minix-desktop/start.html`): an
+  address field (a URI, a path, a host name, or words to search) and a few
+  links.  Ctrl+L brings it back with the current address, Ctrl+[ / Ctrl+]
+  go back/forward (cog's Alt+arrows are the session's focus keys), Ctrl+W
+  closes.  Configurations written before MOD+W existed get it added.
 - `desktop/install.sh` (run in the guest by the prepare step): user
   `desk` (`useradd -G operator`: /dev/drm0 and /dev/input/event* are
   root:operator 660; operator is gid 0 on MINIX, so `ls` shows "wheel"),

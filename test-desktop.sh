@@ -4,10 +4,13 @@
 #  1. `start-hyprland` runs Hyprland as the unprivileged user "desk",
 #     SUPER+Return opens foot (UTF-8 locale), typed text runs in its shell,
 #     a crashing client leaves no core file (needs RLIMIT_CORE in PM, OS
-#     change 44), status/ctl/stop work (tests/desktop/desktop.sh session);
+#     change 44), SUPER+W opens the web browser (cog): typed address,
+#     Ctrl+L, back, close; status/ctl/stop work (tests/desktop/desktop.sh
+#     session);
 #  2. after `start-hyprland enable` the next boot comes up with Hyprland
 #     running (rc.d/hyprland), checked on a scratch copy of the image.
-# Screendumps: tests/last-desktop.ppm, tests/last-desktop-boot.ppm.
+# Screendumps: tests/last-desktop.ppm, tests/last-desktop-boot.ppm,
+# tests/last-desktop-web.ppm (with -amd64 on amd64).
 # IMAGE=<path> overrides the BASE image.  NOPREPARE=1 reuses
 # build/desktop/minix-desktop.img (under build/amd64/ with ARCH=amd64).
 # amd64 (LP64) is the default; ARCH=i386 selects the 32-bit rootfs and guest.
@@ -23,7 +26,8 @@ case "$ARCH" in
 		LOG="$HERE/tests/last-desktop-gate.log"
 		SHOT="$HERE/tests/last-desktop.ppm"
 		SHOT2="$HERE/tests/last-desktop-boot.ppm"
-		MEM=${MEM:-256}
+		SHOTW="$HERE/tests/last-desktop-web.ppm"
+		MEM=${MEM:-768}
 		;;
 	amd64)
 		WORK="$HERE/build/amd64/test-desktop"
@@ -32,7 +36,8 @@ case "$ARCH" in
 		LOG="$HERE/tests/last-desktop-gate-amd64.log"
 		SHOT="$HERE/tests/last-desktop-amd64.ppm"
 		SHOT2="$HERE/tests/last-desktop-boot-amd64.ppm"
-		MEM=${MEM:-512}
+		SHOTW="$HERE/tests/last-desktop-web-amd64.ppm"
+		MEM=${MEM:-1024}
 		;;
 	*) echo "test-desktop: unsupported ARCH=$ARCH" >&2; exit 1 ;;
 esac
@@ -40,11 +45,13 @@ esac
 [ -n "${NOPREPARE:-}" ] && [ -f "$IMG" ] || ARCH="$ARCH" "$HERE/run-hyprland.sh" prepare
 rm -rf "$WORK"; mkdir -p "$WORK/payload/scripts"
 cp "$HERE/tests/desktop/"*.sh "$WORK/payload/scripts/"
-rm -f "$SHOT" "$SHOT2" "$LOG"
+rm -f "$SHOT" "$SHOT2" "$SHOTW" "$LOG"
 TYPE="sendkey t; sendkey o; sendkey u; sendkey c; sendkey h; sendkey spc"
 TYPE="$TYPE; sendkey slash; sendkey t; sendkey m; sendkey p; sendkey slash"
 TYPE="$TYPE; sendkey d; sendkey e; sendkey s; sendkey k; sendkey o; sendkey k"
 TYPE="$TYPE; sendkey ret"
+WEB="sendkey slash; sendkey e; sendkey t; sendkey c; sendkey slash"
+WEB="$WEB; sendkey m; sendkey o; sendkey t; sendkey d; sendkey ret"
 rc=0
 boot() {	# <log suffix> <image> <harness args...>
 	l=$1 i=$2; shift 2
@@ -56,6 +63,9 @@ boot() {	# <log suffix> <image> <harness args...>
 boot session "$IMG" \
 	--input "openterm=sendkey meta_l-ret" --input "typecmd=$TYPE" \
 	--input "shot=screendump $SHOT" \
+	--input "openweb=sendkey meta_l-w" --input "typeweb=$WEB" \
+	--input "ctrll=sendkey ctrl-l" --input "back=sendkey ctrl-bracket_left" \
+	--input "closeweb=sendkey ctrl-w" --input "shotweb=screendump $SHOTW" \
 	--cmd 'sh /mnt/scripts/desktop.sh session' --expect DESKTOP-SESSION-OK
 
 cp --sparse=always "$IMG" "$WORK/autostart.img"
@@ -66,4 +76,23 @@ boot autostart "$WORK/autostart.img" \
 	--cmd 'sh /mnt/scripts/desktop.sh autostart' --expect DESKTOP-AUTOSTART-OK
 rm -f "$WORK/autostart.img"
 grep -a '^DESKTOP' "$LOG" | tr -d '\r'
+# The web screendump (after Ctrl+L): the start page's background fills
+# the browser's tile, about half the screen.  A view that stopped drawing
+# is white.
+if [ -f "$SHOTW" ]; then
+	s=$(python3 - "$SHOTW" <<'PY'
+import sys
+d = open(sys.argv[1], 'rb').read()
+p = d.split(None, 4)            # P6 w h max data
+w, h, px = int(p[1]), int(p[2]), p[4]
+n = sum(1 for i in range(0, w * h * 3, 3 * 7)
+        if abs(px[i] - 0x1d) < 5 and abs(px[i+1] - 0x23) < 5 and abs(px[i+2] - 0x30) < 5)
+print(int(100 * n * 7 / (w * h)))
+PY
+)
+	if [ "$s" -ge 25 ] && [ "$s" -le 60 ]; then echo "DESKTOP: ok   web start page drawn: $s%"
+	else echo "DESKTOP: FAIL web start page drawn: $s% (want 25..60%)"; rc=1; fi
+else
+	echo "DESKTOP: FAIL web: no screendump"; rc=1
+fi
 exit $rc

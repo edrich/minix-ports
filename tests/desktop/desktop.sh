@@ -6,7 +6,11 @@
 #              types "touch /tmp/deskok" into foot (HARNESS:INPUT:typecmd);
 #              checks the file's owner, foot's UTF-8 locale, start-hyprland
 #              ctl/status/stop, and that a crashing client of the session
-#              leaves no core file.  Prints DESKTOP-SESSION-OK.
+#              leaves no core file.  SUPER+W (openweb) opens the web
+#              browser (cog) on the start page; a path typed into its
+#              address field (typeweb) opens, Ctrl+L (ctrll) brings the
+#              start page back with that address, Ctrl+[ (back) returns,
+#              Ctrl+W (closeweb) quits.  Prints DESKTOP-SESSION-OK.
 #   enable     start-hyprland enable (the gate boots this image again)
 #   autostart  after such a boot: Hyprland must already run, as desk
 #              (HARNESS:INPUT:shot2).  Prints DESKTOP-AUTOSTART-OK.
@@ -74,6 +78,29 @@ check "foot found a UTF-8 locale" '! grep -q "not a UTF-8 locale" /tmp/foot-desk
 sleep 2
 echo; echo HARNESS:INPUT:shot; sleep 4
 
+# The web browser (cog): its log tells which pages loaded.
+W=/tmp/web-desk.log
+loads() { grep -c "<$1> Loaded successfully" $W 2>/dev/null; }
+START=file:///usr/pkg/share/minix-desktop/start.html
+echo; echo HARNESS:INPUT:openweb
+check "SUPER+W opens the web browser" "waitfor 90 '$S ctl clients | grep -q \"class: .*[Cc]og\"'"
+check "cog runs as desk" '[ "$(owner /usr/pkg/bin/cog)" = desk ]'
+check "start page loaded" "waitfor 90 '[ \"\$(loads $START)\" -ge 1 ]'"
+sleep 5
+echo; echo HARNESS:INPUT:typeweb
+check "typed path opened (file:///etc/motd)" "waitfor 60 '[ \"\$(loads file:///etc/motd)\" -ge 1 ]'"
+sleep 3
+echo; echo HARNESS:INPUT:ctrll
+check "Ctrl+L: start page with the address" \
+    "waitfor 60 '[ \"\$(loads $START?u=file%3A%2F%2F%2Fetc%2Fmotd)\" -ge 1 ]'"
+sleep 3
+echo; echo HARNESS:INPUT:shotweb; sleep 4
+echo; echo HARNESS:INPUT:back
+check "Ctrl+[: back to file:///etc/motd" "waitfor 60 '[ \"\$(loads file:///etc/motd)\" -ge 2 ]'"
+sleep 2
+echo; echo HARNESS:INPUT:closeweb
+check "Ctrl+W closes it" "waitfor 30 '[ -z \"\$(owner /usr/pkg/bin/cog)\" ]'"
+
 # A client that dies of SIGSEGV inside the session (ulimit -c 0 is
 # inherited from start-hyprland): no core file anywhere it could land.
 F=$(ps ax | grep '[/]usr/pkg/bin/foot' | awk '{print $1}' | head -1)
@@ -85,6 +112,7 @@ check "Hyprland survived it" "$S status > /dev/null"
 check "stop" "$S stop && ! $S status > /dev/null"
 check "no core files after stop" '[ -z "$(ls /home/desk/core.* 2>/dev/null)" ]'
 echo "== foot log"; grep -v '^$' /tmp/foot-desk.log | head -20
+echo "== web log"; grep -v '^$' $W | cut -c1-160 | head -20
 echo "== Hyprland log (errors)"; grep -aE 'ERR|CRIT' /tmp/hyprland-desk.out | head -20
 echo "DESKTOP: fails=$fails"
 [ $fails = 0 ] && echo DESKTOP-SESSION-OK

@@ -1,0 +1,150 @@
+diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' a/platform/wayland/cog-platform-wl.c b/platform/wayland/cog-platform-wl.c
+--- a/platform/wayland/cog-platform-wl.c	2024-04-12 11:16:04.000000000 +0200
++++ b/platform/wayland/cog-platform-wl.c	2026-12-12 20:59:33.849975296 +0200
+@@ -1076,6 +1076,65 @@
+                                                        XKB_MOD_NAME_SHIFT);
+ }
+ 
++static bool keyboard_focused;
++
++#ifdef __minix
++static const char *
++minix_start_page(void)
++{
++    const char *start = g_getenv("COG_START_PAGE");
++
++    return (start && *start) ? start : "file:///usr/pkg/share/minix-desktop/start.html";
++}
++
++static gboolean
++minix_web_load(gpointer data)
++{
++    void **args = data;
++
++    webkit_web_view_load_uri(args[0], args[1]);
++    g_object_unref(args[0]);
++    g_free(args[1]);
++    g_free(args);
++    return G_SOURCE_REMOVE;
++}
++
++/*
++ * minix-web:<escaped address>: the start page's address field.  Without
++ * the bubblewrap sandbox WebKit lets a file: page open only files on its
++ * own file system (filesHaveSameVolume), and on MINIX the start page (in
++ * /usr) and /etc, /tmp or /home are on different partitions.  Loads the
++ * browser starts itself are not restricted, so the page hands the address
++ * to cog.  Only the start page may do that: other pages get nothing.
++ */
++static void
++on_minix_web_request(WebKitURISchemeRequest *request, gpointer data)
++{
++    WebKitWebView *view = webkit_uri_scheme_request_get_web_view(request);
++    const char *uri = webkit_uri_scheme_request_get_uri(request);
++    const char *cur = webkit_web_view_get_uri(view);
++    const char *start = minix_start_page();
++    size_t n = strlen(start);
++    g_autoptr(GError) error =
++        g_error_new_literal(WEBKIT_NETWORK_ERROR, WEBKIT_NETWORK_ERROR_CANCELLED, "handed to the browser");
++
++    if (cur && strncmp(cur, start, n) == 0 && (cur[n] == '\0' || cur[n] == '?' || cur[n] == '#') &&
++        g_str_has_prefix(uri, "minix-web:")) {
++        void **args = g_new(void *, 2);
++        args[0] = g_object_ref(view);
++        args[1] = g_uri_unescape_string(uri + strlen("minix-web:"), NULL);
++        if (args[1] && *(char *) args[1])
++            g_idle_add(minix_web_load, args);
++        else {
++            g_object_unref(args[0]);
++            g_free(args[1]);
++            g_free(args);
++        }
++    }
++    webkit_uri_scheme_request_finish_error(request, error);
++}
++#endif
++
+ static void
+ keyboard_on_enter (void *data,
+                    struct wl_keyboard *wl_keyboard,
+@@ -1084,6 +1143,12 @@
+                    struct wl_array *keys)
+ {
+     wl_data.event_serial = serial;
++    /* Tell WebKit the view has keyboard focus (as the X11 platform does);
++     * without it typing reaches the page only after a click.  The focus
++     * can arrive before the view backend exists: remember it. */
++    keyboard_focused = true;
++    if (wpe_view_data.backend)
++        wpe_view_backend_add_activity_state(wpe_view_data.backend, wpe_view_activity_state_focused);
+ }
+ 
+ static void
+@@ -1093,6 +1158,9 @@
+                    struct wl_surface *surface)
+ {
+     wl_data.event_serial = serial;
++    keyboard_focused = false;
++    if (wpe_view_data.backend)
++        wpe_view_backend_remove_activity_state(wpe_view_data.backend, wpe_view_activity_state_focused);
+ }
+ 
+ static bool
+@@ -1162,6 +1230,32 @@
+         return true;
+     }
+ 
++#ifdef __minix
++    /*
++     * MINIX desktop: Hyprland's session binds ALT+arrows (window focus), so
++     * Alt+Left/Right never arrive here.  Ctrl+[ and Ctrl+] go back and
++     * forward instead.  Ctrl+L stands in for an address bar: it opens the
++     * start page ($COG_START_PAGE, default the desktop's), whose address
++     * field holds the current URI.
++     */
++    if (modifiers == wpe_input_keyboard_modifier_control && keysym == XKB_KEY_bracketleft) {
++        webkit_web_view_go_back(self->web_view);
++        return true;
++    }
++    if (modifiers == wpe_input_keyboard_modifier_control && keysym == XKB_KEY_bracketright) {
++        webkit_web_view_go_forward(self->web_view);
++        return true;
++    }
++    if (modifiers == wpe_input_keyboard_modifier_control && keysym == XKB_KEY_l) {
++        const char *cur = webkit_web_view_get_uri(self->web_view);
++        g_autofree char *arg = g_uri_escape_string(cur ? cur : "", NULL, FALSE);
++        g_autofree char *uri = g_strdup_printf("%s?u=%s", minix_start_page(), arg);
++
++        webkit_web_view_load_uri(self->web_view, uri);
++        return true;
++    }
++#endif
++
+     return false;
+ }
+ 
+@@ -2582,6 +2676,13 @@
+     /* init WPE view backend */
+     wpe_view_data.backend = wpe_view_backend_exportable_fdo_get_view_backend(wpe_host_data.exportable);
+     g_assert(wpe_view_data.backend);
++    /* WebKit takes the whole activity state from the backend at the first
++     * change: without visible and in_window there, adding focused would
++     * hide the page (no more frames). */
++    wpe_view_backend_add_activity_state(wpe_view_data.backend,
++                                        wpe_view_activity_state_visible | wpe_view_activity_state_in_window);
++    if (keyboard_focused)
++        wpe_view_backend_add_activity_state(wpe_view_data.backend, wpe_view_activity_state_focused);
+ 
+     if (wl_data.text_input_manager_v1 != NULL)
+         cog_im_context_wl_v1_set_view_backend(wpe_view_data.backend);
+@@ -2616,6 +2717,10 @@
+ {
+     g_signal_connect (view, "show-option-menu", G_CALLBACK (on_show_option_menu), NULL);
+     COG_WL_PLATFORM(platform)->web_view = view;
++#ifdef __minix
++    webkit_web_context_register_uri_scheme(webkit_web_view_get_context(view), "minix-web", on_minix_web_request, NULL,
++                                           NULL);
++#endif
+ }
+ 
+ static WebKitInputMethodContext *

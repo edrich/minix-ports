@@ -19,7 +19,7 @@
 #
 # Keys (MOD = SUPER or ALT; ALT for when the host eats SUPER):
 #   MOD+Return  foot terminal        MOD+Q        close window
-#   MOD+B       NetSurf browser
+#   MOD+B       NetSurf browser      MOD+W        web (cog, WPE WebKit)
 #   MOD+F       fullscreen           MOD+V        toggle floating
 #   MOD+arrows  move focus           MOD+1..4     workspace 1..4
 #   MOD+SHIFT+1..4  move window to workspace     MOD+SHIFT+E  exit
@@ -129,6 +129,7 @@ CFG
 		cat <<CFG
 bind = $m, Return, exec, /usr/pkg/bin/foot > /tmp/foot-$ME.log 2>&1
 bind = $m, B, exec, /usr/pkg/bin/netsurf-fb -f wl > /tmp/netsurf-$ME.log 2>&1
+bind = $m, W, exec, /usr/pkg/bin/web
 bind = $m, Q, killactive,
 bind = $m SHIFT, E, exit,
 bind = $m, F, fullscreen, 0
@@ -182,6 +183,13 @@ else
 	    echo 'exec-once = /usr/pkg/bin/swaybg -i /usr/pkg/share/minix-desktop/wallpaper-minix.png -m fill > /tmp/swaybg.log 2>&1' >> $CONF
 	grep -q '^exec-once = /usr/pkg/bin/waybar ' $CONF ||
 	    echo 'exec-once = /usr/pkg/bin/waybar -c /usr/pkg/share/minix-desktop/waybar.json -s /usr/pkg/share/minix-desktop/waybar.css > /tmp/waybar.log 2>&1' >> $CONF
+	# ... and before the web browser: MOD+W, where MOD+B is still the
+	# bundled NetSurf binding and W is free.
+	for m in SUPER ALT; do
+		grep -q "^bind = $m, B, exec, /usr/pkg/bin/netsurf-fb " $CONF &&
+		    ! grep -q "^bind = $m, W," $CONF &&
+		    echo "bind = $m, W, exec, /usr/pkg/bin/web" >> $CONF
+	done
 fi
 
 flags=; [ "$(id -u)" = 0 ] && flags=--i-am-really-stupid

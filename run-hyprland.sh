@@ -19,7 +19,7 @@
 #     Leave with `poweroff`, or Ctrl-A x.
 #
 # Env: ARCH=i386|amd64  IMAGE=<base image>  VNC=<display, default 1>
-#      MEM=<MB, default 256 on i386, 512 on amd64>
+#      MEM=<MB, default 768 on i386, 1024 on amd64: the web browser>
 #      PERSIST=1 (keep guest changes; default snapshot - crashed
 #      compositors' core dumps otherwise fill the root fs)
 #      NOVIEWER=1 (do not start a VNC viewer)
@@ -38,7 +38,7 @@ case "$ARCH" in
 		WORK=$HERE/build/desktop
 		BOOTDIR=$HERE/../obj.docker.i386/destdir.i386/boot/minix/.temp
 		[ -d "$BOOTDIR" ] || BOOTDIR=$HERE/../obj.i386/destdir.i386/boot/minix/.temp
-		MEM=${MEM:-256}
+		MEM=${MEM:-768}
 		QEMU=qemu-system-i386
 		;;
 	amd64)
@@ -47,7 +47,7 @@ case "$ARCH" in
 		WORK=$HERE/build/amd64/desktop
 		BOOTDIR=$HERE/../obj.docker.amd64/destdir.amd64/boot/minix/.temp
 		[ -d "$BOOTDIR" ] || BOOTDIR=$HERE/../obj.amd64/destdir.amd64/boot/minix/.temp
-		MEM=${MEM:-512}
+		MEM=${MEM:-1024}
 		QEMU=qemu-system-x86_64
 		;;
 	*) echo "run-hyprland: unsupported ARCH=$ARCH" >&2; exit 1 ;;

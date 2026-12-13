@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>MINIX web</title>
+<style>
+html { background: #1d2330; color: #e8e8e8; font: 18px sans-serif; }
+body { max-width: 46em; margin: 12vh auto 0; padding: 0 1em; }
+h1 { font-weight: normal; font-size: 26px; margin: 0 0 18px; }
+h1 b { color: #ffcc00; font-weight: bold; }
+form { display: flex; }
+input { flex: 1; font: 20px monospace; padding: 8px 10px; border: 2px solid #ffcc00;
+        border-radius: 6px; background: #f4f4f4; color: #111; outline: none; }
+p.hint { color: #9aa3b5; font-size: 15px; }
+ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+a { color: #8cc8ff; text-decoration: none; padding: 6px 12px; border: 1px solid #3a4560;
+    border-radius: 6px; display: inline-block; }
+a:hover { background: #2a3245; }
+table { color: #9aa3b5; font-size: 15px; margin-top: 28px; border-spacing: 14px 4px; }
+td:first-child { color: #e8e8e8; white-space: nowrap; }
+</style>
+<script>
+// Address field: a URI is opened as given, a path as a file, a host name
+// over https; anything else is a web search.  The browser (cog's minix-web:
+// scheme) opens it: a file: page may itself open only files on its own
+// partition.
+function target(s) {
+	s = s.trim();
+	if (/^[a-z][a-z0-9+.-]*:/i.test(s)) return s;
+	if (s.startsWith('/')) return 'file://' + s;
+	if (!/\s/.test(s) && (/\./.test(s) || /^localhost(:|\/|$)/.test(s)))
+		return 'https://' + s;
+	return 'https://html.duckduckgo.com/html/?q=' + encodeURIComponent(s);
+}
+window.addEventListener('DOMContentLoaded', () => {
+	const f = document.getElementById('f'), u = document.getElementById('u');
+	const cur = new URLSearchParams(location.search).get('u');
+	if (cur) u.value = cur;
+	u.focus();
+	u.select();
+	f.addEventListener('submit', e => {
+		e.preventDefault();
+		if (u.value.trim() !== '')
+			location.href = 'minix-web:' + encodeURIComponent(target(u.value));
+	});
+});
+</script></head>
+<body>
+<h1><b>MINIX</b> web &mdash; WPE WebKit</h1>
+<form id="f"><input id="u" placeholder="Address or search" autocomplete="off" spellcheck="false"></form>
+<p class="hint">Type an address (example.org, /usr/share, https://&hellip;) or words to search, then Return.</p>
+<ul>
+<li><a href="https://www.minix3.org/">minix3.org</a></li>
+<li><a href="https://en.wikipedia.org/">Wikipedia</a></li>
+<li><a href="https://html.duckduckgo.com/html/">DuckDuckGo</a></li>
+<li><a href="https://news.ycombinator.com/">Hacker News</a></li>
+<li><a href="file:///usr/pkg/share/">/usr/pkg/share</a></li>
+</ul>
+<table>
+<tr><td>Ctrl+L</td><td>this page, with the current address</td></tr>
+<tr><td>Ctrl+[ &nbsp;Ctrl+]</td><td>back, forward</td></tr>
+<tr><td>Ctrl+R, F5</td><td>reload</td></tr>
+<tr><td>Ctrl+= &nbsp;Ctrl+- &nbsp;Ctrl+0</td><td>zoom in, out, reset</td></tr>
+<tr><td>F11</td><td>full screen</td></tr>
+<tr><td>Ctrl+W, MOD+Q</td><td>close</td></tr>
+</table>
+<p class="hint">JavaScript runs without a JIT here: script-heavy sites are slow.</p>
+</body></html>

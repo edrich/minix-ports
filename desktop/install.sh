@@ -5,12 +5,13 @@
 set -e
 D=$(dirname "$0")
 cp "$D/start-hyprland.sh" /usr/pkg/bin/start-hyprland
-chmod 755 /usr/pkg/bin/start-hyprland
+cp "$D/web.sh" /usr/pkg/bin/web
+chmod 755 /usr/pkg/bin/start-hyprland /usr/pkg/bin/web
 cp "$D/rc.d-hyprland" /etc/rc.d/hyprland
 chmod 555 /etc/rc.d/hyprland
 mkdir -p /usr/pkg/share/minix-desktop
 cp "$D/wallpaper.png" "$D/wallpaper-minix.png" "$D/waybar.json" "$D/waybar.css" \
-	/usr/pkg/share/minix-desktop/
+	"$D/start.html" /usr/pkg/share/minix-desktop/
 grep -q '^hyprland=' /etc/rc.conf || echo 'hyprland=NO' >> /etc/rc.conf
 # The desktop user: group operator (gid 0 on MINIX, like wheel) owns
 # /dev/drm0 and /dev/input/event*.  No password: reached with su from root.
