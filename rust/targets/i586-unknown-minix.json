@@ -1,0 +1,51 @@
+{
+  "arch": "x86",
+  "cpu": "pentium",
+  "crt-objects-fallback": "false",
+  "data-layout": "e-m:e-p:32:32-p270:32:32-p271:32:32-p272:64:64-i128:128-f64:32:64-f80:32-n8:16:32-S128",
+  "default-dwarf-version": 2,
+  "dynamic-linking": true,
+  "has-rpath": true,
+  "has-thread-local": true,
+  "linker-flavor": "gnu-cc",
+  "llvm-target": "i586-unknown-netbsdelf",
+  "max-atomic-width": 64,
+  "metadata": {
+    "description": "MINIX 3 i386, Pentium (minix-ports)",
+    "host_tools": false,
+    "std": true,
+    "tier": 3,
+    "standard_library_support": {
+      "default": [
+        "core",
+        "alloc",
+        "std"
+      ],
+      "supported": [
+        "core",
+        "alloc",
+        "std"
+      ]
+    }
+  },
+  "no-default-libraries": false,
+  "os": "minix",
+  "position-independent-executables": false,
+  "pre-link-args": {
+    "gnu-cc": [
+      "-static-libgcc"
+    ]
+  },
+  "relro-level": "off",
+  "stack-probes": {
+    "kind": "inline"
+  },
+  "target-family": [
+    "unix"
+  ],
+  "target-mcount": "__mcount",
+  "target-pointer-width": 32,
+  "tls-model": "emulated",
+  "use-ctors-section": true,
+  "vendor": "unknown"
+}

@@ -476,6 +476,45 @@ for p in lua utf8proc tree-sitter libuv luv neovim; do ./build-port.sh $p; done
   unpatched; no PCRE, no readline.  Stands in for lazygit (Go has no
   MINIX target).
 
+## Rust (Phase 14)
+
+```
+../minix/docker/dev.sh ./build-rust.sh            # std for x86_64-unknown-minix
+../minix/docker/dev.sh env ARCH=i386 ./build-rust.sh   # i586-unknown-minix
+../minix/docker/dev.sh ./test-rust.sh             # gate (ARCH=i386 likewise)
+cd <crate> && ../minix-ports/cargo-minix.sh build --release   # (in the container)
+```
+
+- The container has a pinned nightly (`nightly-2026-12-13`, rust-src
+  included) in `/opt/rust`.  `build-rust.sh` copies it to `host/rust` and
+  builds std for the MINIX target into it with `-Z build-std`; programs
+  are then built with `cargo-minix.sh` (any cargo command; `rust/env.sh`
+  sets the linker, sysroot and target).  Custom targets in
+  `rust/targets/*.json`, derived from NetBSD's (`os: minix`), with:
+  `tls-model: emulated` (MINIX has no ELF TLS: gcc uses emutls, rtld has
+  no TLS support), `-static-libgcc` (the base `libgcc_s.so.1` is a stub),
+  no PIE, no RELRO.
+- std itself: `src/rust-library-<nightly>` is rust-src with every
+  `target_os = "netbsd"` widened to also mean minix (`rust/minixify.py`;
+  a line with a `MINIX` comment is left alone, which is how a deliberately
+  NetBSD-only cfg is marked), then
+  `patches/rust-library-<nightly>-minix.patch` (regenerate with
+  `rust/regen-library-patch.sh`; `./build-rust.sh clean` re-extracts).
+  The patch makes MINIX std fall back where MINIX lacks the calls: no
+  `*at()` (openat/unlinkat/fdopendir: path-based `ReadDir`/`remove_dir_all`),
+  no accept4, clock_nanosleep, cpusets or sigaltstack (no stack-overflow
+  handler), no librt; `current_exe()` from `AT_SUN_EXECNAME`; the
+  vendored `libc` crate (0.2.191, used through a `[patch]`) gets a minix
+  link block.  Unwinding uses libc's unwinder (NetBSD libunwind).
+- Cargo does not notice a rebuilt std (nor edits to the build-std sources:
+  `build-rust.sh` always starts from an empty target dir).  After
+  rebuilding std, clean the target dirs of programs built against it.
+- Needs these OS fixes (2026-12-13): libexec accepts more program headers
+  than fit in 512 bytes (Rust binaries have nine on amd64); VFS gives
+  the full path in `AT_SUN_EXECNAME` for programs under a mount point;
+  libc's unwinder no longer double-counts `DW_CFA_GNU_args_size` (all
+  i386 Rust backtraces and panics failed with END_OF_STACK).
+
 ## Desktop image (Hyprland session)
 
 `run-hyprland.sh` makes `build/desktop/minix-desktop.img` (the OS image +
