@@ -8,6 +8,8 @@ URL=https://codeberg.org/dnkl/foot/archive/$VERSION.tar.gz
 TARBALL=foot-$VERSION.tar.gz
 SRCNAME=foot
 # NetBSD-style <ctype.h> macros index a table: char arguments warn
-# (char-subscripts), which foot builds with -Werror.
-EXTRA_CFLAGS="-Wno-error=char-subscripts"
+# (char-subscripts), which foot builds with -Werror.  wayland-protocols
+# 1.47's xdg-shell has toplevel states foot 1.20.2's switch does not name
+# (constrained_*; switch).
+EXTRA_CFLAGS="-Wno-error=char-subscripts -Wno-error=switch"
 MESON_OPTS="-Ddocs=disabled -Dthemes=false -Dtests=false -Dterminfo=disabled -Ddefault-terminfo=xterm-256color -Dutmp-backend=none -Dgrapheme-clustering=disabled"

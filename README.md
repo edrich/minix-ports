@@ -645,6 +645,32 @@ GOOS=minix GOARCH=amd64 host/go/bin/go build ...   # cross build
 - Known gap: MINIX's VFS ignores `O_NOFOLLOW`; Go falls back to its
   generic ELOOP check.
 
+### Go programs (lazygit)
+
+```
+../minix/docker/dev.sh ./build-port.sh lazygit
+./test-lazygit.sh   # gate: lazygit in foot under Hyprland: stage, commit, quit
+```
+
+- A Go program is a port whose recipe runs `host/go/bin/go build` with
+  `GOOS=minix GOARCH=amd64 CGO_ENABLED=0 -mod=vendor` (ports/lazygit.sh).
+  Its vendored modules need minix support: golang.org/x/sys/unix (copy in
+  the `*minix*` files of `patches/golang-x-sys-0.47.0-minix.patch` and
+  its build tags; they also fit x/sys 0.50.0), and every package with
+  per-OS files: `go/addminix.py FILE...` widens a build constraint that
+  names netbsd to minix (most BSD code fits MINIX, whose headers are
+  NetBSD's).  A file named `*_netbsd.go` is netbsd-only whatever its tags
+  say: copy it to `*_minix.go`.  Look for packages that silently fall
+  back to an "unsupported" file (x/term, creack/pty): `grep -rl
+  'go:build.*netbsd' vendor | xargs grep -L minix`.
+- lazygit 0.68.0: vendored in its tarball, so the patch is an ordinary
+  `regen-patch.sh` one.  Needs the git port at run time.
+- tcell (lazygit's terminal library) redraws only changed cells, so a
+  frame foot draws in part stays wrong.  That happened until libpthread's
+  sem_wait() honoured SA_RESTART (minix 1f22cce19); `foot -o workers=0`
+  avoids it on an older image.  The gate checks the screendump for
+  lazygit's selection bar.
+
 ## Desktop image (Hyprland session)
 
 `run-hyprland.sh` makes `build/desktop/minix-desktop.img` (the OS image +
