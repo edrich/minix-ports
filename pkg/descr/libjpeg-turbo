@@ -1,0 +1,2 @@
+libjpeg-turbo is a JPEG image codec, compatible with libjpeg, used for
+decoding and encoding JPEG images by GdkPixbuf, NetSurf and WebKit.

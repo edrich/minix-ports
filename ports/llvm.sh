@@ -12,6 +12,10 @@
 # has kernel threads (Phase 13.5): with it off LLVM's mutexes are no-ops,
 # and two threads JIT-compiling shaders at once would corrupt its state.
 # (The host build only runs tablegen and keeps threads off.)
+COMMENT="LLVM compiler infrastructure libraries (for Mesa llvmpipe)"
+HOMEPAGE=https://llvm.org/
+LICENSE="apache-2.0 WITH llvm-exception"
+CATEGORIES="lang devel"
 VERSION=17.0.6
 URL=https://github.com/llvm/llvm-project/releases/download/llvmorg-$VERSION/llvm-project-$VERSION.src.tar.xz
 SRCNAME=llvm-project-$VERSION.src

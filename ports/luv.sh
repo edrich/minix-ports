@@ -1,6 +1,10 @@
 # luv 1.53.0-1: libuv bindings for Lua (neovim's vim.uv).  Static library
 # against the system lua 5.1 and libuv ports; lua-compat-5.3 (headers
 # only) is fetched next to it.  Unpatched.
+COMMENT="libuv bindings for Lua"
+HOMEPAGE=https://github.com/luvit/luv
+LICENSE=apache-2.0
+CATEGORIES="lang devel"
 VERSION=1.53.0-1
 URL=https://github.com/luvit/luv/archive/$VERSION.tar.gz
 TARBALL=luv-$VERSION.tar.gz

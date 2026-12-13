@@ -1,0 +1,2 @@
+The freedesktop.org MIME type database, with which GLib, GTK and WebKit
+recognize file types (for example when opening local files).

@@ -1,5 +1,9 @@
 # utf8proc 2.12.0: Unicode data for neovim.  Static library only (neovim
 # links it with UTF8PROC_STATIC).  Unpatched.
+COMMENT="Unicode processing library"
+HOMEPAGE=https://juliastrings.github.io/utf8proc/
+LICENSE=mit
+CATEGORIES=textproc
 VERSION=2.12.0
 URL=https://github.com/juliastrings/utf8proc/archive/v$VERSION.tar.gz
 TARBALL=utf8proc-$VERSION.tar.gz

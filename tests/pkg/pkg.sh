@@ -2,18 +2,19 @@
 # pkg.sh - in-guest part of test-pkg.sh (Phase 17): a clean /usr/pkg; the
 # base system's pkg_add installs lazygit from the repository on the
 # payload disk (/mnt/repo/All), fetching its dependencies (git, openssl,
-# zlib, gcc-runtime) by itself; the programs run; pkg_info and pkg_admin
+# zlib, gcc-runtime, ca-certificates) by itself; the programs run; pkg_info and pkg_admin
 # check agree; pkg_delete removes every file it installed.
 R=/mnt/repo/All
-PKGS="lazygit git openssl zlib gcc-runtime"
+PKGS="lazygit git openssl zlib gcc-runtime ca-certificates"
 # as root's login profile (etc/root/dot.profile); the harness shell has none
 PATH=/sbin:/usr/sbin:/bin:/usr/bin:/usr/pkg/sbin:/usr/pkg/bin; export PATH
 fails=0
 ok() { echo "PKG: ok   $*"; }
 bad() { echo "PKG: FAIL $*"; fails=$((fails + 1)); }
 
-n=$(pkg_info 2>/dev/null | wc -l | tr -d ' ')
-[ "$n" = 0 ] && ok "no packages installed at first" || bad "$n packages installed at first"
+# The image comes with mpkg only (releasetools PREINSTALL_PACKAGES).
+base=$(pkg_info 2>/dev/null | awk '{print $1}' | sed 's/-[0-9][^-]*$//' | tr '\n' ' ')
+[ "$base" = "mpkg " ] && ok "only mpkg installed at first" || bad "installed at first: $base"
 [ -e /usr/pkg/bin/lazygit ] && bad "/usr/pkg/bin/lazygit before pkg_add"
 
 PKG_PATH=$R; export PKG_PATH
@@ -57,8 +58,8 @@ fi
 left=0
 while read -r f; do [ -e "$f" ] || [ -h "$f" ] && left=$((left + 1)) && echo "left: $f"; done < /tmp/pkgfiles
 [ $left = 0 ] && ok "no file left behind" || bad "$left files left behind"
-n=$(pkg_info 2>/dev/null | wc -l | tr -d ' ')
-[ "$n" = 0 ] && ok "no packages installed at the end" || bad "$n packages left"
+left=$(pkg_info 2>/dev/null | awk '{print $1}' | sed 's/-[0-9][^-]*$//' | tr '\n' ' ')
+[ "$left" = "$base" ] && ok "only mpkg installed at the end" || bad "left: $left"
 [ ! -e /usr/pkg/bin/git ] && ok "git gone" || bad "git still there"
 
 if [ $fails = 0 ]; then echo PKG-OK; else echo "PKG: $fails failed"; fi

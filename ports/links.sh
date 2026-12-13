@@ -1,8 +1,12 @@
 # links: text-mode web browser for the terminal (Phase 10).  https through
-# the openssl port (CA file /usr/pkg/etc/ssl/cert.pem from the curl port),
+# the openssl port (CA file /usr/pkg/etc/ssl/cert.pem from the ca-certificates port),
 # gzip through zlib.  No graphics mode (its drivers are X, framebuffer,
 # SVGAlib, DirectFB - none on MINIX; the graphical browser is a separate
 # port), no gpm, no libevent (select loop), no brotli/zstd/lzma.
+COMMENT="Text and graphics mode web browser for the terminal"
+HOMEPAGE=http://links.twibright.com/
+LICENSE=gnu-gpl-v2
+CATEGORIES=www
 VERSION=2.30
 URL=http://links.twibright.com/download/links-$VERSION.tar.bz2
 

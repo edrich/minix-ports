@@ -3,6 +3,10 @@
 # text.  Data only: the database is generated here with the build machine's
 # update-mime-database (from the container image; its output does not depend
 # on the architecture), and the tool itself is not installed in the guest.
+COMMENT="freedesktop.org shared MIME database"
+HOMEPAGE=https://gitlab.freedesktop.org/xdg/shared-mime-info
+LICENSE=gnu-gpl-v2
+CATEGORIES=databases
 VERSION=2.4
 URL=https://gitlab.freedesktop.org/xdg/shared-mime-info/-/archive/$VERSION/shared-mime-info-$VERSION.tar.bz2
 

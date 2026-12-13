@@ -1,0 +1,3 @@
+The DejaVu font family, based on Bitstream Vera, with wide Unicode
+coverage. They are the default sans-serif, serif and monospace fonts for
+fontconfig on MINIX, used by terminals, toolkits and browsers.

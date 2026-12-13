@@ -1,5 +1,9 @@
 # netsurf: small graphical web browser (Phase 10), framebuffer frontend on
 # a Wayland window.
+COMMENT="Small, fast graphical web browser"
+HOMEPAGE=https://www.netsurf-browser.org/
+LICENSE=gnu-gpl-v2
+CATEGORIES=www
 VERSION=3.11
 URL=https://download.netsurf-browser.org/netsurf/releases/source-full/netsurf-all-$VERSION.tar.gz
 SRCNAME=netsurf-all-$VERSION

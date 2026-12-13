@@ -2,6 +2,10 @@
 # (the C library only; the CLI is Rust).  Static library.  Unpatched:
 # MINIX has NetBSD's <sys/endian.h> (HAVE_SYS_ENDIAN_H), whose byte-order
 # macros need _NETBSD_SOURCE.
+COMMENT="Incremental parsing library"
+HOMEPAGE=https://tree-sitter.github.io/
+LICENSE=mit
+CATEGORIES=devel
 VERSION=0.27.2
 URL=https://github.com/tree-sitter/tree-sitter/archive/v$VERSION.tar.gz
 TARBALL=tree-sitter-$VERSION.tar.gz

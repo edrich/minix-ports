@@ -1,4 +1,9 @@
 # GTK+ 3: Wayland-only toolkit, without X11 or optional desktop services.
+COMMENT="GTK 3 multi-platform GUI toolkit (Wayland only)"
+HOMEPAGE=https://www.gtk.org/
+LICENSE=gnu-lgpl-v2.1
+CATEGORIES="x11 wayland"
+DEPENDS=shared-mime-info
 VERSION=3.24.43
 URL=https://download.gnome.org/sources/gtk+/3.24/gtk+-$VERSION.tar.xz
 SRCNAME=gtk+-$VERSION

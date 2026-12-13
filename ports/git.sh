@@ -11,6 +11,10 @@
 #                add -p helpers in perl (builtin now), git-svn, gitk, i18n
 #   INSTALL_SYMLINKS  the ~150 git-<builtin> names as symlinks (the payload
 #                copy into the guest would turn hard links into copies)
+COMMENT="Fast distributed version control system"
+HOMEPAGE=https://git-scm.com/
+LICENSE=gnu-gpl-v2
+CATEGORIES=devel
 VERSION=2.52.0
 URL=https://www.kernel.org/pub/software/scm/git/git-$VERSION.tar.xz
 

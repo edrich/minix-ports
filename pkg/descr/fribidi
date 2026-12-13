@@ -1,0 +1,3 @@
+GNU FriBidi implements the Unicode Bidirectional Algorithm, needed to
+display text that mixes left-to-right and right-to-left scripts. Pango
+uses it.

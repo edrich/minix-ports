@@ -1,0 +1,4 @@
+WPE WebKit is a WebKit port optimized for embedded devices and Wayland:
+a full, modern web engine (HTML5, CSS, JavaScript) without a toolkit.
+Use it through a browser such as cog. On MINIX the JavaScript engine
+runs without JIT and rendering is in software.

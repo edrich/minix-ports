@@ -1,0 +1,3 @@
+swaybg draws a wallpaper (an image or a solid color) on Wayland
+compositors that support the layer-shell protocol, such as Hyprland.
+Example: `swaybg -i image.png -m fill`.

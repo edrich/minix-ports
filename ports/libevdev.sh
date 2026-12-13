@@ -3,6 +3,10 @@
 # ioctl encoding, as on MINIX) and passes EVIOCGRAB's argument by pointer
 # (see <minix/evdev.h>).  Also installs <linux/input.h> & co. into the
 # prefix for other evdev users (mtdev), like FreeBSD's evdev-proto.
+COMMENT="Wrapper library for evdev input devices"
+HOMEPAGE=https://www.freedesktop.org/wiki/Software/libevdev/
+LICENSE=mit
+CATEGORIES=devel
 VERSION=1.13.3
 URL=https://www.freedesktop.org/software/libevdev/libevdev-$VERSION.tar.xz
 MESON_OPTS="-Dtests=disabled -Dtools=disabled -Ddocumentation=disabled"

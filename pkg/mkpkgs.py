@@ -18,8 +18,10 @@ Metadata comes from the recipe (ports/<port>.sh, sourced in sh): VERSION,
 and optionally PKGVERSION (when VERSION is not a pkgsrc version, e.g. a
 commit), PKGREVISION, COMMENT, HOMEPAGE, LICENSE, CATEGORIES and DEPENDS
 (runtime dependencies that ELF does not show: data, fonts, programs run;
-port names, or name>=version patterns).  Without COMMENT the first line
-of the recipe's leading comment is used, and that comment is +DESC.
+port names, or name>=version patterns).  +DESC is pkg/descr/<port> (what
+the software is, for users); without it, the recipe's leading comment.
+Without COMMENT the first line of that comment is used.  A port that
+lacks COMMENT, HOMEPAGE, LICENSE or pkg/descr/<port> is reported.
 
 Library dependencies are found from the ELF files' DT_NEEDED entries: a
 library that another package ships makes that package a dependency
@@ -94,9 +96,19 @@ def recipe_meta(port, arch):
     text = " ".join(descr)
     # "# name: what it is (Phase N).  More..." -> COMMENT "what it is"
     m = re.match(r"\s*[\w.+-]+:\s*(.*?)(\s*\(|\.\s|\.$|$)", text)
+    missing = [v for v in ("COMMENT", "HOMEPAGE", "LICENSE") if not meta[v]]
     if not meta["COMMENT"]:
         meta["COMMENT"] = (m.group(1) if m else port).strip() or port
     meta["DESCR"] = reflow(text) or meta["COMMENT"]
+    dfile = os.path.join(HERE, "pkg", "descr", port)
+    if os.path.exists(dfile):
+        with open(dfile) as f:
+            meta["DESCR"] = f.read().strip("\n")
+    else:
+        missing.append("pkg/descr/" + port)
+    if missing:
+        print("mkpkgs: warning: %s: no %s" % (port, ", ".join(missing)),
+              file=sys.stderr)
     return meta
 
 

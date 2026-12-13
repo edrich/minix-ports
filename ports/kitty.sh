@@ -22,6 +22,10 @@
 # Compiler warnings are not errors (--ignore-compiler-warnings: GCC 13's
 # false positives); checked by hand: no -Wchar-subscripts or implicit
 # declarations left.
+COMMENT="Fast, feature-rich, GPU based terminal emulator"
+HOMEPAGE=https://sw.kovidgoyal.net/kitty/
+LICENSE=gnu-gpl-v3
+CATEGORIES=wayland
 VERSION=0.48.2
 URL=https://github.com/kovidgoyal/kitty/releases/download/v$VERSION/kitty-$VERSION.tar.xz
 NF_VERSION=3.5.1

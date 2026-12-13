@@ -1,0 +1,2 @@
+xxHash is an extremely fast non-cryptographic hash algorithm. The
+library (BSD) and the xxhsum command (GPL). kitty uses it.

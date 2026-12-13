@@ -1,10 +1,10 @@
 #!/bin/sh
-# mpkg.sh BASEURL - in-guest part of test-mpkg.sh (Phase 17): mpkg against
+# mpkg.sh BASEURL OS_RELEASE MPKG_VERSION - in-guest part of test-mpkg.sh (Phase 17): mpkg against
 # the host's test repositories (tests/mpkg/mkrepos.py) over HTTP, $1/gh
 # answering with a redirect as GitHub Releases do.  Bootstrap with the base
 # system's pkg_add, then mpkg update/search/info/install/list/upgrade/
 # remove/autoremove; a broken signature and a swapped package refused.
-B=$1
+B=$1 V=$2 MV=$3
 PATH=/sbin:/usr/sbin:/bin:/usr/bin:/usr/pkg/sbin:/usr/pkg/bin; export PATH
 fails=0
 ok() { echo "MPKG: ok   $*"; }
@@ -14,15 +14,29 @@ npkgs() { pkg_info 2>/dev/null | wc -l | tr -d ' '; }
 
 dhcpcd -qM -4 -w em0 > /dev/null 2>&1 && ok "network (DHCP on em0)" || bad "dhcp"
 
-# Bootstrap: the base pkg_add over http, through the redirect, by full
-# URL (GitHub Releases has no directory listing for PKG_PATH patterns).
-if pkg_add $B/gh/mpkg-0.1.0.tgz > /tmp/out 2>&1; then
-	ok "bootstrap: pkg_add $B/gh/mpkg-0.1.0.tgz"
+# The image: MINIX $V with mpkg preinstalled (releasetools
+# PREINSTALL_PACKAGES), registered in pkg_install's database.
+[ "$(uname -r)" = "$V" ] && ok "uname -r: $V" || bad "uname -r: $(uname -r), not $V"
+[ "$(pkg_info -e mpkg)" = "mpkg-$MV" ] && pkg_admin check mpkg > /dev/null 2>&1 &&
+    ok "preinstalled: mpkg-$MV, pkg_admin check" || bad "preinstalled mpkg: $(pkg_info -e mpkg)"
+[ "$(mpkg version 2>&1)" = "mpkg $MV" ] && ok "mpkg $MV runs" || bad "mpkg version: $(mpkg version 2>&1)"
+# Default repository: the GitHub release for this release (uname -r).
+mpkg update > /tmp/out 2>&1
+has "from https://github.com/edrich/minix-ports/releases/download/packages-minix-$V-amd64\$" &&
+    ok "default repository: packages-minix-$V-amd64" || { bad "default repository:"; cat /tmp/out; }
+
+# Bootstrap (images without mpkg): the base pkg_add over http, through
+# the redirect, by full URL (GitHub Releases have no directory listing
+# for PKG_PATH patterns).
+pkg_delete mpkg > /tmp/out 2>&1 && [ ! -e /usr/pkg/bin/mpkg ] && ok "pkg_delete the preinstalled mpkg" ||
+    { bad "pkg_delete mpkg:"; cat /tmp/out; }
+if pkg_add $B/gh/mpkg-$MV.tgz > /tmp/out 2>&1; then
+	ok "bootstrap: pkg_add $B/gh/mpkg-$MV.tgz"
 else
 	bad "bootstrap pkg_add:"; cat /tmp/out
 fi
 v=$(mpkg version 2>&1)
-[ "$v" = "mpkg 0.1.0" ] && ok "$v runs" || bad "mpkg version: $v"
+[ "$v" = "mpkg $MV" ] && ok "$v runs" || bad "mpkg version: $v"
 
 export MPKG_REPO=$B/gh
 mpkg update > /tmp/out 2>&1 && has "packages, signed by key b18989747edb566b" &&
@@ -47,7 +61,7 @@ for p in lazygit git openssl zlib gcc-runtime; do
 done
 lazygit --version | grep -q "version=0.68.0" && ok "lazygit runs" || bad "lazygit does not run"
 mpkg list > /tmp/out 2>&1
-has '^\*git-2.52.0' && has '^ lazygit-0.68.0' && has '^ mpkg-0.1.0' &&
+has '^\*git-2.52.0' && has '^ lazygit-0.68.0' && has "^ mpkg-$MV" &&
     ok "list: dependencies marked" || { bad "list:"; cat /tmp/out; }
 mpkg -y install lazygit > /tmp/out 2>&1 && has "is installed" && ok "install again: already installed" ||
     { bad "install again:"; cat /tmp/out; }
@@ -68,7 +82,7 @@ mpkg -y remove git > /tmp/out 2>&1 && bad "removed git that lazygit needs" ||
 mpkg -y remove lazygit > /tmp/out 2>&1 && has "no longer needed" && ok "remove lazygit: $(grep 'no longer' /tmp/out)" ||
     { bad "remove lazygit:"; cat /tmp/out; }
 mpkg -y autoremove > /tmp/out 2>&1 && ok "autoremove" || { bad "autoremove:"; cat /tmp/out; }
-[ "$(pkg_info -e mpkg)" = mpkg-0.1.0 ] && [ "$(npkgs)" = 1 ] && ok "only mpkg is left" ||
+[ "$(pkg_info -e mpkg)" = mpkg-$MV ] && [ "$(npkgs)" = 1 ] && ok "only mpkg is left" ||
     { bad "left:"; pkg_info; }
 [ ! -e /usr/pkg/bin/git ] && [ ! -e /usr/pkg/bin/lazygit ] && ok "their files are gone" || bad "files left"
 mpkg clean > /tmp/out 2>&1 && ok "$(cat /tmp/out)" || bad "clean"

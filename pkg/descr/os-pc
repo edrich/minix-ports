@@ -1,0 +1,2 @@
+pkg-config (.pc) files that describe the zlib and expat libraries of the
+MINIX base system, so that build systems of ported software find them.

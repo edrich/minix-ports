@@ -1,0 +1,2 @@
+glibmm is the official C++ interface for GLib and GIO, used by gtkmm
+applications.

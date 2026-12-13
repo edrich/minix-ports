@@ -1,0 +1,3 @@
+{fmt} is a formatting library for C++ providing a fast and safe
+alternative to printf and iostreams. Shared library, used by spdlog and
+Waybar.

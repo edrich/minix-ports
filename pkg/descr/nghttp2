@@ -1,0 +1,1 @@
+nghttp2 implements the HTTP/2 framing layer. libsoup uses it.

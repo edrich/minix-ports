@@ -1,5 +1,9 @@
 # gdk-pixbuf: image loading for GTK.  PNG, JPEG and GIF only, with all
 # available loaders built into the library.
+COMMENT="Image loading library for GTK"
+HOMEPAGE=https://gitlab.gnome.org/GNOME/gdk-pixbuf
+LICENSE=gnu-lgpl-v2.1
+CATEGORIES=graphics
 VERSION=2.42.12
 URL=https://download.gnome.org/sources/gdk-pixbuf/2.42/gdk-pixbuf-$VERSION.tar.xz
 REGEN_EXCLUDE="subprojects"

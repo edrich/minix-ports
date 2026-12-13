@@ -1,0 +1,2 @@
+spdlog is a fast C++ logging library, built against the fmt package.
+Waybar uses it.

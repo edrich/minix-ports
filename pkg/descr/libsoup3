@@ -1,0 +1,3 @@
+libsoup is an HTTP client and server library for GNOME and GLib, with
+HTTP/2, cookies and caching. WPE WebKit uses it for all network access.
+HTTPS needs glib-networking, which it depends on.

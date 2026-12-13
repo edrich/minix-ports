@@ -6,7 +6,12 @@
 # Threads on (kernel threads since MINIX Phase 13.5); no-async: no ucontext
 # switching wanted; no-secure-memory: no mlock; no-dgram (so no DTLS/QUIC): MINIX has
 # IP_PKTINFO without ipi_spec_dst.  Configuration dir /usr/pkg/etc/ssl
-# (cert.pem there comes from the curl port).
+# (cert.pem there comes from the ca-certificates port).
+COMMENT="TLS and cryptography toolkit"
+HOMEPAGE=https://www.openssl.org/
+LICENSE=apache-2.0
+CATEGORIES=security
+DEPENDS=ca-certificates
 VERSION=3.5.4
 URL=https://github.com/openssl/openssl/releases/download/openssl-$VERSION/openssl-$VERSION.tar.gz
 

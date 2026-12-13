@@ -1,0 +1,3 @@
+curl transfers data with URL syntax over HTTP, HTTPS, FTP and more. This
+package has the curl command and libcurl (static), with TLS from the
+openssl package and certificates from ca-certificates.

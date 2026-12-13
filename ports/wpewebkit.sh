@@ -11,6 +11,11 @@
 # Wayland), the bubblewrap sandbox and the Qt API.  GBM/libdrm (DMA-BUF
 # sharing) are off: the browser draws through WPEBackend-fdo.  The jsc
 # shell is installed (libexec/wpe-webkit-2.0/jsc) for the JavaScriptCore gate.
+COMMENT="WebKit port for embedded and Wayland systems"
+HOMEPAGE=https://wpewebkit.org/
+LICENSE="gnu-lgpl-v2.1 AND 2-clause-bsd"
+CATEGORIES=www
+DEPENDS=shared-mime-info
 VERSION=2.44.4
 URL=https://wpewebkit.org/releases/wpewebkit-$VERSION.tar.xz
 

@@ -1,0 +1,2 @@
+luv provides Lua bindings for libuv; Neovim exposes them as vim.uv.
+Static library, used when building Neovim.

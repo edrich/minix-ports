@@ -1,0 +1,3 @@
+Pango lays out and renders text for most of the world's writing systems,
+using fontconfig, FreeType, HarfBuzz and cairo. GTK, Weston and Waybar
+use it.

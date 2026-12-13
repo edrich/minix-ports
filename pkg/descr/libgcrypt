@@ -1,0 +1,3 @@
+Libgcrypt is a general purpose cryptographic library from the GnuPG
+project: hashes, ciphers, public key algorithms. WebKit uses it for Web
+Crypto.

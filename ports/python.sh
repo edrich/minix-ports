@@ -13,6 +13,10 @@
 # paths serve MINIX for thread names and ids (_lwp_self), the CPU count
 # (sysctl hw.ncpu) and link() following symbolic links.
 # Shared libpython; the test suite, tkinter and idle are not installed.
+COMMENT="Python 3 programming language"
+HOMEPAGE=https://www.python.org/
+LICENSE=python-software-foundation
+CATEGORIES=lang
 VERSION=3.14.11
 URL=https://www.python.org/ftp/python/$VERSION/Python-$VERSION.tar.xz
 SRCNAME=Python-$VERSION

@@ -1,4 +1,8 @@
 # fmt: C++ formatting library, shared for use by spdlog.
+COMMENT="Modern C++ formatting library"
+HOMEPAGE=https://fmt.dev/
+LICENSE=mit
+CATEGORIES=devel
 VERSION=10.2.1
 URL=https://github.com/fmtlib/fmt/archive/refs/tags/$VERSION.tar.gz
 TARBALL=fmt-$VERSION.tar.gz

@@ -1,0 +1,5 @@
+foot is a fast, lightweight and minimalistic terminal emulator for
+Wayland compositors. It supports true color, Unicode and font ligature-
+free rendering, scrollback search, URL detection and Sixel images. Run
+it inside Hyprland or Weston; its configuration is
+~/.config/foot/foot.ini.

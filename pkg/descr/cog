@@ -1,0 +1,4 @@
+Cog is a minimal web browser built on WPE WebKit: one full-window web
+view, driven from the command line, for example `cog
+https://example.com`. On MINIX it runs on Wayland compositors such as
+Hyprland and Weston, with software rendering.

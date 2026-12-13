@@ -1,0 +1,2 @@
+GdkPixbuf loads images (PNG, JPEG and GIF in this build) into memory for
+GTK and other GNOME libraries, and scales and composites them.

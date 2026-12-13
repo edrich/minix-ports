@@ -1,0 +1,3 @@
+Tig is an ncurses-based text-mode interface for git: it browses the
+commit log, diffs and trees, shows blame, and stages changes. Run `tig`
+in a repository, or `tig status`.

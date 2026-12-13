@@ -1,0 +1,2 @@
+libpsl looks up domains in the Public Suffix List, which tells where
+cookies may be set. libsoup uses it.

@@ -2,6 +2,10 @@
 # Makefile builds libxxhash.so and xxhsum; unpatched.  The rpath matters:
 # libxxhash needs libgcc_s, and loaded first (kitty) without one it would
 # bind the base system's older /usr/lib/libgcc_s for every later library.
+COMMENT="Extremely fast non-cryptographic hash algorithm"
+HOMEPAGE=https://xxhash.com/
+LICENSE="2-clause-bsd AND gnu-gpl-v2"
+CATEGORIES=devel
 VERSION=0.8.4
 URL=https://github.com/Cyan4973/xxHash/archive/refs/tags/v$VERSION.tar.gz
 TARBALL=xxHash-$VERSION.tar.gz

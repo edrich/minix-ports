@@ -1,0 +1,2 @@
+fcft is a small font loading and glyph rasterization library built on
+FreeType, fontconfig, pixman and HarfBuzz. The foot terminal uses it.

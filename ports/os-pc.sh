@@ -1,4 +1,8 @@
 # os-pc: pkg-config files for the OS's own expat and zlib (local/os-pc).
+COMMENT="pkg-config files for the base system's zlib and expat"
+HOMEPAGE=https://github.com/edrich/minix-ports
+LICENSE=2-clause-bsd
+CATEGORIES=devel
 LOCAL=yes
 VERSION=1
 

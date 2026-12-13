@@ -1,0 +1,3 @@
+libdbus, the client library of the D-Bus inter-process communication
+system. Only the library is provided; MINIX runs no D-Bus daemon, and
+programs fall back to working without a session bus.

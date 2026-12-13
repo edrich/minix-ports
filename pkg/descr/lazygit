@@ -1,0 +1,4 @@
+lazygit is a terminal user interface for git: stage files or individual
+lines, commit, browse the log, rebase interactively, resolve conflicts,
+and manage branches and stashes with single keystrokes. Run `lazygit`
+inside a git repository.

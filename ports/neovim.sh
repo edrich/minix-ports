@@ -18,6 +18,10 @@
 # Tree-sitter parsers (the ones neovim bundles, versions and SHA-256 from
 # its cmake.deps/deps.txt) are built as shared objects into
 # lib/nvim/parser.
+COMMENT="Vim-fork focused on extensibility and usability"
+HOMEPAGE=https://neovim.io/
+LICENSE="apache-2.0 AND vim-license"
+CATEGORIES=editors
 VERSION=0.13.0
 URL=https://github.com/neovim/neovim/archive/v$VERSION.tar.gz
 TARBALL=neovim-$VERSION.tar.gz

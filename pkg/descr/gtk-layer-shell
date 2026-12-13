@@ -1,0 +1,3 @@
+gtk-layer-shell lets GTK 3 applications be desktop components (panels,
+bars, docks, overlays) on Wayland compositors that support the layer-
+shell protocol, such as Hyprland. Waybar uses it.

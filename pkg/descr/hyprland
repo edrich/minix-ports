@@ -1,0 +1,4 @@
+Hyprland is a dynamic tiling Wayland compositor with animations, window
+rules and a flexible configuration (~/.config/hypr/hyprland.conf). This
+is v0.22.0beta on wlroots, running with software rendering
+(pixman/llvmpipe) on MINIX's DRM-lite display and evdev input.

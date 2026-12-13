@@ -1,5 +1,9 @@
 # SIMDe: portable SIMD intrinsics, headers only (kitty includes
 # <simde/x86/avx2.h>).  Installed as include/simde plus a simde.pc.
+COMMENT="Portable SIMD intrinsics (headers)"
+HOMEPAGE=https://github.com/simd-everywhere/simde
+LICENSE=mit
+CATEGORIES=devel
 VERSION=0.8.2
 URL=https://github.com/simd-everywhere/simde/archive/refs/tags/v$VERSION.tar.gz
 TARBALL=simde-$VERSION.tar.gz

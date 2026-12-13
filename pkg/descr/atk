@@ -1,0 +1,3 @@
+ATK provides the set of accessibility interfaces that GTK widgets
+implement, so that assistive technologies such as screen readers can
+work with GTK applications.

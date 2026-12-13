@@ -2,6 +2,10 @@
 # PREFER_LUA build; LuaJIT is not ported).  Static liblua5.1.a + headers in
 # include/lua5.1 (CMake's FindLua and pkg-config "lua5.1" find them) and
 # the lua5.1 interpreter for the guest.  Unpatched.
+COMMENT="Lua 5.1 scripting language (as embedded by Neovim)"
+HOMEPAGE=https://www.lua.org/
+LICENSE=mit
+CATEGORIES=lang
 VERSION=5.1.5
 URL=https://www.lua.org/ftp/lua-$VERSION.tar.gz
 

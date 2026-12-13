@@ -1,0 +1,4 @@
+ca-certificates: Mozilla's CA root certificates as the curl project
+publishes them (https://curl.se/docs/caextract.html), installed by
+ports/ca-certificates.sh as /usr/pkg/etc/ssl/cert.pem: the default CA
+file of the openssl port, and libcurl's CA bundle.

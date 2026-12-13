@@ -1,0 +1,3 @@
+ICU provides Unicode support: character properties, collation,
+normalization, text boundaries, locale data and conversions. WebKit and
+HarfBuzz use it.

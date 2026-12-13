@@ -1,4 +1,8 @@
 # libffi: needed by libwayland-client/-server (marshalling of requests).
+COMMENT="Foreign function interface library"
+HOMEPAGE=https://sourceware.org/libffi/
+LICENSE=mit
+CATEGORIES=devel
 VERSION=3.4.6
 URL=https://github.com/libffi/libffi/releases/download/v$VERSION/libffi-$VERSION.tar.gz
 port_configure() {

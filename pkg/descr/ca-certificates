@@ -1,0 +1,4 @@
+The CA root certificates trusted by Mozilla, as extracted by the curl
+project, installed as /usr/pkg/etc/ssl/cert.pem. OpenSSL, curl, git,
+links and the GLib TLS backend use this file to verify the servers they
+connect to.

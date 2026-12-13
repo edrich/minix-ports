@@ -8,6 +8,10 @@
 # variable) and uses the Linux makefile fragment (mh-linux).
 # _NETBSD_SOURCE: ICU sets _XOPEN_SOURCE 600, which hides C99 functions
 # (isblank, vfscanf, scalbn, ...) that libstdc++'s <cctype>/<cmath> need.
+COMMENT="International Components for Unicode"
+HOMEPAGE=https://icu.unicode.org/
+LICENSE=unicode
+CATEGORIES=textproc
 VERSION=74.2
 URL=https://github.com/unicode-org/icu/releases/download/release-74-2/icu4c-74_2-src.tgz
 SRCNAME=icu

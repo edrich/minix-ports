@@ -1,0 +1,3 @@
+ripgrep (rg) recursively searches directories for a regular expression,
+respecting .gitignore rules and skipping hidden and binary files by
+default. It is very fast. Example: `rg 'fn main' src`.

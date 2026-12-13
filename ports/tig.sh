@@ -2,6 +2,11 @@
 # which needs Go).  Over the base system's NetBSD curses (wide-character)
 # + terminfo; no PCRE (libc regex), no readline.  tig's Makefile builds in
 # the source tree: in-tree build on a copy.
+COMMENT="Text-mode interface for git"
+HOMEPAGE=https://jonas.github.io/tig/
+LICENSE=gnu-gpl-v2
+CATEGORIES=devel
+DEPENDS=git
 VERSION=2.6.1
 URL=https://github.com/jonas/tig/releases/download/tig-$VERSION/tig-$VERSION.tar.gz
 

@@ -1,0 +1,4 @@
+Go is an open source programming language that makes it simple to build
+reliable and efficient software. This is the full toolchain (go build,
+go run, go test, gofmt) for GOOS=minix GOARCH=amd64. GOROOT is
+/usr/pkg/go; /usr/pkg/bin/go and gofmt point there.

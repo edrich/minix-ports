@@ -23,8 +23,13 @@ use repo::{Entry, Summary};
 use version::{Pattern, Version};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
-const DEFAULT_REPO: &str =
-    "https://github.com/edrich/minix-ports/releases/download/packages-minix-3.4.0-amd64";
+/// The packages for the running release: <this>-<uname -r>-<arch>.
+const DEFAULT_REPO_BASE: &str =
+    "https://github.com/edrich/minix-ports/releases/download/packages-minix";
+#[cfg(target_arch = "x86_64")]
+const ARCH: &str = "amd64";
+#[cfg(target_arch = "x86")]
+const ARCH: &str = "i386";
 const CONF: &str = "/usr/pkg/etc/mpkg.conf";
 const KEYDIR: &str = "/usr/pkg/etc/mpkg/keys";
 const STATE: &str = "/usr/pkg/var/db/mpkg";
@@ -53,7 +58,7 @@ options:
   -r   (remove) also remove the packages that depend on them
 
 The repository is MPKG_REPO, else the \"repo =\" line of /usr/pkg/etc/mpkg.conf,
-else the minix-ports packages on GitHub.";
+else the minix-ports packages on GitHub for this release (uname -r).";
 
 struct Ctx {
     yes: bool,
@@ -127,7 +132,37 @@ fn repo_url() -> String {
             }
         }
     }
-    DEFAULT_REPO.to_string()
+    format!("{}-{}-{}", DEFAULT_REPO_BASE, os_release(), ARCH)
+}
+
+#[repr(C)]
+struct Utsname {
+    sysname: [u8; 256],
+    nodename: [u8; 256],
+    release: [u8; 256],
+    version: [u8; 256],
+    machine: [u8; 256],
+}
+
+extern "C" {
+    fn uname(u: *mut Utsname) -> i32;
+}
+
+/// uname -r: "4.0.0"
+fn os_release() -> String {
+    let mut u = Utsname {
+        sysname: [0; 256],
+        nodename: [0; 256],
+        release: [0; 256],
+        version: [0; 256],
+        machine: [0; 256],
+    };
+    // SAFETY: uname() fills the struct (sys/utsname.h, _SYS_NMLN 256).
+    if unsafe { uname(&mut u) } != 0 {
+        return "unknown".into();
+    }
+    let n = u.release.iter().position(|&c| c == 0).unwrap_or(256);
+    String::from_utf8_lossy(&u.release[..n]).into_owned()
 }
 
 fn trusted_keys() -> Vec<String> {

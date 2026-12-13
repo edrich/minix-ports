@@ -1,0 +1,4 @@
+Vim is a highly configurable text editor built to make creating and
+changing any kind of text very efficient, with syntax highlighting,
+multi-level undo, splits and plugins. This is the terminal build; start
+it with `vim`.

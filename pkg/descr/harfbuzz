@@ -1,0 +1,3 @@
+HarfBuzz converts a sequence of Unicode characters into properly
+positioned glyphs for a font, handling ligatures, combining marks and
+complex scripts. Pango, WebKit, kitty and fcft use it.

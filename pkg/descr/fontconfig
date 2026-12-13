@@ -1,0 +1,4 @@
+Fontconfig finds the fonts installed on the system and picks the best
+one for a request (family, style, language). Fonts are looked up in
+/usr/pkg/share/fonts. It depends on the DejaVu fonts so that there is
+always a default font.

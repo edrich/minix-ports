@@ -6,6 +6,10 @@
 # for NetBSD).  --disable-xattr: <sys/xattr.h> is there (NetBSD headers) but
 # MINIX has no extended attribute calls.  It only builds in-tree: the source is copied to
 # build/vim/obj.
+COMMENT="Vi IMproved, a highly configurable text editor"
+HOMEPAGE=https://www.vim.org/
+LICENSE=vim-license
+CATEGORIES=editors
 VERSION=9.1.2148
 URL=https://github.com/vim/vim/archive/refs/tags/v$VERSION.tar.gz
 TARBALL=vim-$VERSION.tar.gz

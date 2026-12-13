@@ -1,0 +1,2 @@
+libpng is the official PNG reference library, used to read and write PNG
+images by cairo, GdkPixbuf, Weston, WebKit and others.

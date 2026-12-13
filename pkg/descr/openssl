@@ -1,0 +1,3 @@
+OpenSSL 3.5 (LTS): the TLS protocol and cryptography library and the
+openssl command. It is installed next to the base system's older
+OpenSSL; its CA file is /usr/pkg/etc/ssl/cert.pem from ca-certificates.

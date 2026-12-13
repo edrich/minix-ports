@@ -1,5 +1,9 @@
 # mtdev: multitouch protocol translation (libinput dependency; a no-op for
 # MINIX' keyboard and mouse).  Needs <linux/input.h> from the libevdev port.
+COMMENT="Multitouch protocol translation library"
+HOMEPAGE=https://bitmath.org/code/mtdev/
+LICENSE=mit
+CATEGORIES=devel
 VERSION=1.1.7
 URL=https://bitmath.org/code/mtdev/mtdev-$VERSION.tar.bz2
 

@@ -1,0 +1,3 @@
+SIMDe provides fast, portable implementations of SIMD intrinsics on
+hardware which does not natively support them. Header-only; needed to
+build kitty.

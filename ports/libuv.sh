@@ -3,6 +3,10 @@
 # posix-poll backend like Haiku/QNX, and NetBSD's thread-name calls.  The
 # threadpool runs on real worker threads since MINIX has kernel threads
 # (Phase 13.5; before, work ran inline).  Static library.
+COMMENT="Cross-platform asynchronous I/O library"
+HOMEPAGE=https://libuv.org/
+LICENSE=mit
+CATEGORIES=devel
 VERSION=1.53.0
 URL=https://github.com/libuv/libuv/archive/v$VERSION.tar.gz
 TARBALL=libuv-$VERSION.tar.gz

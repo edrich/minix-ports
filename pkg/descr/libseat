@@ -1,0 +1,2 @@
+libseat (from seatd) gives Wayland compositors access to displays and
+input devices. On MINIX the built-in backend opens the devices directly.

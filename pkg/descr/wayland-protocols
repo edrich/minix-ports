@@ -1,0 +1,3 @@
+The XML descriptions of Wayland protocol extensions beyond the core
+protocol (xdg-shell, viewporter, linux-dmabuf, ...). Needed to build
+Wayland compositors and clients.

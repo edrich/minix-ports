@@ -1,0 +1,6 @@
+mpkg installs, upgrades and removes binary packages from the signed
+minix-ports repository, resolving their dependencies. It checks the
+repository's ed25519 signature and each package's SHA-256 before
+anything is installed, and uses pkg_add and pkg_delete, so pkg_info and
+pkg_admin keep working. Start with `mpkg search WORD` and `mpkg install
+PACKAGE`; `mpkg help` lists the commands.

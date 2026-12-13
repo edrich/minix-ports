@@ -1,0 +1,3 @@
+libevdev wraps the evdev input device interface (keyboards, mice,
+touchpads). libinput uses it; on MINIX the input server provides evdev
+devices.

@@ -1,0 +1,3 @@
+An implementation of the parts of the libudev API that libinput, wlroots
+and Weston use, over MINIX's device files (input event devices, the DRM-
+lite display). MINIX has no udev daemon.

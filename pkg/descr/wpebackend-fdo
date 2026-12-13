@@ -1,0 +1,2 @@
+WPEBackend-fdo is the libwpe backend that shows WPE WebKit's output on
+Wayland, used by cog.

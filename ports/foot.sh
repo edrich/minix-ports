@@ -3,6 +3,10 @@
 # needs wayland-protocols >= 1.41 and fcft >= 3.3.1).  MINIX's terminfo is
 # NetBSD's database without a "foot" entry: no terminfo build (it needs
 # ncurses tic), TERM defaults to xterm-256color.  No utmp, themes, tests.
+COMMENT="Fast, lightweight Wayland terminal emulator"
+HOMEPAGE=https://codeberg.org/dnkl/foot
+LICENSE=mit
+CATEGORIES=wayland
 VERSION=1.20.2
 URL=https://codeberg.org/dnkl/foot/archive/$VERSION.tar.gz
 TARBALL=foot-$VERSION.tar.gz

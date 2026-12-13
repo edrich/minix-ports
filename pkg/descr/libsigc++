@@ -1,0 +1,2 @@
+libsigc++ implements typesafe callbacks (signals and slots) for C++.
+glibmm and gtkmm are built on it.

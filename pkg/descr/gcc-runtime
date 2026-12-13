@@ -1,0 +1,3 @@
+libgcc_s.so.1 from GCC 13: the unwinder and helper routines that C++
+programs and libraries built with the minix-ports cross compiler need at
+run time.

@@ -1,5 +1,9 @@
 # glib: core application utility library (pango).  Tests, documentation,
 # translations, tracing, and platform-specific optional features are omitted.
+COMMENT="Core application library for C (GLib, GObject, GIO)"
+HOMEPAGE=https://gitlab.gnome.org/GNOME/glib
+LICENSE=gnu-lgpl-v2.1
+CATEGORIES=devel
 VERSION=2.78.6
 URL=https://download.gnome.org/sources/glib/2.78/glib-$VERSION.tar.xz
 # MINIX's ucontext.h needs the BSD namespace for stack_t.

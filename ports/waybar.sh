@@ -1,6 +1,10 @@
 # Waybar 0.9.17: GTK3 layer-shell bar for the wlroots-era Hyprland.
 # Keep only generic modules plus wlr/Hyprland support; no sound, tray,
 # network, hardware backend, systemd, man pages or tests.
+COMMENT="Customizable status bar for Wayland compositors"
+HOMEPAGE=https://github.com/Alexays/Waybar
+LICENSE=mit
+CATEGORIES=wayland
 VERSION=0.9.17
 URL=https://github.com/Alexays/Waybar/archive/refs/tags/$VERSION.tar.gz
 TARBALL=Waybar-$VERSION.tar.gz

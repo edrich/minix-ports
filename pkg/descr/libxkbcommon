@@ -1,0 +1,4 @@
+libxkbcommon compiles XKB keymaps and translates key presses into
+symbols, handling layouts, modifiers and compose sequences. Every
+Wayland compositor and client uses it. The keyboard layouts come from
+xkeyboard-config.

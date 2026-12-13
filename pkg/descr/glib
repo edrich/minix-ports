@@ -1,0 +1,4 @@
+GLib provides the core data structures, main loop, threads and
+portability layer used by GTK, Pango, libsoup, WebKit and many other
+programs, together with GObject (the object system) and GIO (files,
+networking, settings).

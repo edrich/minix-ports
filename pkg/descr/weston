@@ -1,0 +1,3 @@
+Weston is the reference implementation of a Wayland compositor, with a
+desktop shell, a kiosk shell and demo clients. On MINIX it uses the DRM-
+lite display with the pixman or GL (llvmpipe) renderer.

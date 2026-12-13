@@ -16,6 +16,10 @@
 # Generated files (syscall z-files, x/sys/unix): go/mkzfiles.sh.
 # The tool ID of a release toolchain is its version: after a compiler or
 # linker change, delete the outputs (and GOCACHE) built with the old one.
+COMMENT="The Go programming language"
+HOMEPAGE=https://go.dev/
+LICENSE=modified-bsd
+CATEGORIES=lang
 VERSION=1.27.5
 URL=https://go.dev/dl/go$VERSION.src.tar.gz
 SRCNAME=go

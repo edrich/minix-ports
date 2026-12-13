@@ -1,0 +1,4 @@
+Mesa is an open source implementation of OpenGL, OpenGL ES and EGL. On
+MINIX it renders in software with the llvmpipe driver (shaders compiled
+by LLVM) for Wayland clients and compositors: kitty, GTK, WebKit, Weston
+and Hyprland use it.

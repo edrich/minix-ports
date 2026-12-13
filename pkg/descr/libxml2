@@ -1,0 +1,2 @@
+libxml2 is an XML parser and toolkit with XPath support. WebKit and
+libxkbcommon use it.

@@ -1,0 +1,2 @@
+utf8proc is a small library for Unicode normalization, case folding and
+character properties. Static library, used to build Neovim.

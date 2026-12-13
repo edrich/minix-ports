@@ -1,0 +1,2 @@
+libepoxy handles OpenGL and EGL function pointers so that applications
+do not need to. GTK uses it for its EGL renderer.

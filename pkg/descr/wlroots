@@ -1,0 +1,3 @@
+wlroots provides the building blocks of a Wayland compositor: backends
+(DRM, libinput), renderers and protocol implementations. This is the
+0.17 development version that Hyprland v0.22.0beta uses.

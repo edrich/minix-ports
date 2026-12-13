@@ -1,0 +1,2 @@
+libffi lets a program call functions whose signature is only known at
+run time. Wayland, GLib and Python use it.

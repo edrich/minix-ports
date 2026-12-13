@@ -1,0 +1,3 @@
+FreeType is a software font engine that loads TrueType, OpenType and
+other font formats and renders glyphs into bitmaps. It is used by
+fontconfig, cairo, HarfBuzz and the terminals.

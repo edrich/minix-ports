@@ -1,0 +1,2 @@
+cairomm is the C++ interface to the cairo 2D graphics library, used by
+gtkmm applications such as Waybar.

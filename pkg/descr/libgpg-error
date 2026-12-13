@@ -1,0 +1,2 @@
+libgpg-error defines common error values and messages for GnuPG
+libraries such as libgcrypt.

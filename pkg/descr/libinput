@@ -1,0 +1,3 @@
+libinput handles input devices for Wayland compositors: pointer
+acceleration, touchpad gestures, scrolling and keyboard events. On MINIX
+it reads the input server's evdev devices.

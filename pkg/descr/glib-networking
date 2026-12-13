@@ -1,0 +1,2 @@
+glib-networking provides GIO's TLS backend (based on OpenSSL). Programs
+using GIO or libsoup, such as WPE WebKit and cog, need it for https.

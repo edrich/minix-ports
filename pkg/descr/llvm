@@ -1,0 +1,4 @@
+The LLVM 17 libraries and llvm-config that Mesa's llvmpipe driver uses
+to compile shaders to x86-64 machine code at run time. Programs link
+these libraries statically; the package is needed to build Mesa, not to
+run it.

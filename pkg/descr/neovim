@@ -1,0 +1,4 @@
+Neovim is a refactor of Vim: a modal text editor with a built-in
+terminal, Lua scripting and plugins, tree-sitter syntax highlighting and
+LSP support. Start it with `nvim`; the configuration is
+~/.config/nvim/init.lua or init.vim. This build embeds Lua 5.1.

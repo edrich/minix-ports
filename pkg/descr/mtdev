@@ -1,0 +1,2 @@
+mtdev translates the older multitouch input protocol into the slotted
+one. libinput uses it.

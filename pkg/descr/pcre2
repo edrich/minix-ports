@@ -1,0 +1,2 @@
+PCRE2 implements regular expression pattern matching with the same
+syntax and semantics as Perl 5. GLib uses it.

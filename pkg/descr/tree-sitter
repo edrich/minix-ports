@@ -1,0 +1,3 @@
+Tree-sitter is a parser generator and incremental parsing library that
+builds syntax trees of source files as they are edited. Neovim uses it
+for highlighting.

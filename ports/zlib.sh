@@ -1,6 +1,10 @@
 # zlib: the base system's is 1.2.3 (2005); curl needs >= 1.2.5.2 and git
 # wants a current one too (Phase 10).  /usr/pkg/lib/libz.so.1 shadows the
 # base /usr/lib/libz.so.1 for the ports only (RPATH /usr/pkg/lib).
+COMMENT="General purpose data compression library"
+HOMEPAGE=https://zlib.net/
+LICENSE=zlib
+CATEGORIES="devel archivers"
 VERSION=1.3.1
 URL=https://github.com/madler/zlib/releases/download/v$VERSION/zlib-$VERSION.tar.xz
 

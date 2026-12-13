@@ -697,10 +697,19 @@ pkg/publish.py            # publish (gh, logged in)
   ships the library (base system libraries need none), plus the recipe's
   `DEPENDS=` for what ELF does not show (programs run, data, fonts).
   `pkg_add` installs them from `PKG_PATH` (a directory or URL).
-- Recipe metadata, all optional: `COMMENT` (else the first line of the
-  recipe's comment), `HOMEPAGE`, `LICENSE`, `CATEGORIES`, `DEPENDS`,
-  `PKGREVISION` (rebuild of the same version: `-<version>nb<N>`),
-  `PKGVERSION` (when `VERSION` is no package version, e.g. a commit).
+- Recipe metadata: `COMMENT` (one line, what it is), `HOMEPAGE`,
+  `LICENSE` (pkgsrc names: `mit`, `gnu-lgpl-v2.1`, `apache-2.0`, ...),
+  `CATEGORIES`, `DEPENDS`, and the description for users in
+  `pkg/descr/<port>` (the recipe's comment is for porters); mkpkgs.py
+  warns about a port missing any of these.  Optional: `PKGREVISION`
+  (rebuild of the same version: `-<version>nb<N>`), `PKGVERSION` (when
+  `VERSION` is no package version, e.g. a commit).
+- `DEPENDS` for what ELF does not show: `fontconfig` -> `dejavu-fonts`,
+  `libxkbcommon` -> `xkeyboard-config`, `openssl` -> `ca-certificates`
+  (Mozilla's CA bundle, `/usr/pkg/etc/ssl/cert.pem`; its own port so that
+  git and the TLS users need not install curl), `libsoup3`/`cog` ->
+  `glib-networking` (https), `gtk3`/`wpewebkit`/`cog` ->
+  `shared-mime-info`, `lazygit`/`tig` -> `git`.
 - `pkg/closure.py pkg_summary.gz <pkg>...` lists the package files a set
   of packages needs (test-pkg.sh copies lazygit's onto the payload disk).
 - In the guest: `PKG_PATH=/path/to/All pkg_add lazygit`.  Root's login
@@ -713,14 +722,19 @@ pkg/publish.py            # publish (gh, logged in)
 ### mpkg, the client (`local/mpkg`, Rust)
 
 ```
-pkg_add https://github.com/edrich/minix-ports/releases/download/packages-minix-3.4.0-amd64/mpkg-0.1.0.tgz
+pkg_add https://github.com/edrich/minix-ports/releases/download/packages-minix-4.0.0-amd64/mpkg-0.2.0.tgz
 mpkg update | search WORD... | info PKG... | list
 mpkg install PKG... | upgrade [PKG...] | remove [-r] PKG... | autoremove | clean
 ```
 
+- The MINIX image comes with mpkg: `releasetools/x86_hdimage.sh` installs
+  `build/amd64/packages/All/mpkg-*.tgz` into /usr/pkg when it exists
+  (`PREINSTALL_PACKAGES`); the `pkg_add` above is for other images.
 - The repository: `MPKG_REPO`, else `repo =` in `/usr/pkg/etc/mpkg.conf`
   (example in /usr/pkg/share/examples/mpkg), else the GitHub release
-  `packages-minix-<OS_RELEASE>-amd64` of this repository.  An https or
+  `packages-minix-<uname -r>-amd64` of this repository: each MINIX
+  release gets its own (packages record `OS_VERSION`; pkg_add only warns
+  about another).  An https or
   http URL, a `file://` URL or a directory.
 - Trust: `pkg_summary.gz.sig` is the ed25519 signature (hex) of
   `pkg_summary.gz`; the index holds every package's SHA-256.  mpkg

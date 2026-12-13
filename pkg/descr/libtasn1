@@ -1,0 +1,2 @@
+GNU Libtasn1 parses and encodes ASN.1 (DER) structures. WebKit's Web
+Crypto uses it to import and export keys.

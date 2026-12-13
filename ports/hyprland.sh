@@ -3,6 +3,10 @@
 # static meson subproject - the same commit as ports/wlroots.sh, with that
 # port's MINIX patch - and hyprland-protocols 301733ae.  No XWayland, no
 # systemd.  Runtime: see tests/hyprland/hyprland.sh for the environment.
+COMMENT="Dynamic tiling Wayland compositor"
+HOMEPAGE=https://hyprland.org/
+LICENSE=modified-bsd
+CATEGORIES="wayland wm"
 VERSION=0.22.0beta
 URL=https://github.com/hyprwm/Hyprland/archive/refs/tags/v$VERSION.tar.gz
 TARBALL=Hyprland-$VERSION.tar.gz

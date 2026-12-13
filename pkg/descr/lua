@@ -1,0 +1,3 @@
+Lua is a powerful, efficient, lightweight, embeddable scripting
+language. This is PUC Lua 5.1.5, the version Neovim embeds on MINIX
+(LuaJIT is not ported): the lua interpreter, luac and the library.

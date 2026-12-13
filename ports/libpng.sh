@@ -1,4 +1,8 @@
 # libpng: PNG images (cairo, Weston clients, desktop-shell backgrounds).
+COMMENT="Library for PNG images"
+HOMEPAGE=http://www.libpng.org/pub/png/libpng.html
+LICENSE=libpng-license
+CATEGORIES=graphics
 VERSION=1.6.44
 URL=https://download.sourceforge.net/libpng/libpng-$VERSION.tar.xz
 

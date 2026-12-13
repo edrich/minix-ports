@@ -1,0 +1,4 @@
+fd finds entries in the file system. It has sensible defaults (it skips
+hidden and .gitignore'd files), colored output, regular expression and
+glob patterns, and parallel command execution, for example `fd -e rs` or
+`fd pattern dir`.

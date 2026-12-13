@@ -1,0 +1,3 @@
+Waybar is a highly customizable status bar for wlroots-based compositors
+such as Hyprland: workspaces, clock, CPU, memory and more, configured in
+~/.config/waybar/config and styled with CSS.

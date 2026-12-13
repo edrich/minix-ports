@@ -6,14 +6,14 @@
 # pty driver has NetBSD's /dev/ptmx ioctls: pty_minix.go), logrus,
 # clipboard, xdg, afero, jibber_jabber (go/addminix.py does the tags).
 # Needs git (the git port) at run time.
-VERSION=0.68.0
-URL=https://github.com/jesseduffield/lazygit/archive/refs/tags/v$VERSION.tar.gz
-TARBALL=lazygit-$VERSION.tar.gz
 COMMENT="Simple terminal UI for git commands"
 HOMEPAGE=https://github.com/jesseduffield/lazygit
 LICENSE=mit
 CATEGORIES=devel
 DEPENDS=git
+VERSION=0.68.0
+URL=https://github.com/jesseduffield/lazygit/archive/refs/tags/v$VERSION.tar.gz
+TARBALL=lazygit-$VERSION.tar.gz
 
 port_configure() { :; }
 port_build() {

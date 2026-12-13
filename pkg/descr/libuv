@@ -1,0 +1,2 @@
+libuv provides an event loop with asynchronous file system, network,
+process and timer operations. Neovim is built on it.

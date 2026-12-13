@@ -1,0 +1,4 @@
+Cairo is a 2D graphics library with support for multiple output devices.
+It draws lines, curves, text and images with anti-aliasing, and is used
+by GTK, Pango, Weston, Hyprland and many Wayland clients. On MINIX it
+renders to image surfaces in software.

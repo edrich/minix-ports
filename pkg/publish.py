@@ -108,8 +108,9 @@ def main():
     repo = github_repo()
     url = "https://github.com/%s/releases/download/%s" % (repo, tag)
     main_rs = open(os.path.join(HERE, "local/mpkg/src/main.rs")).read()
-    if '"%s"' % url not in main_rs:
-        die("mpkg's DEFAULT_REPO is not %s" % url)
+    base = "https://github.com/%s/releases/download/packages-minix" % repo
+    if '"%s"' % base not in main_rs:
+        die("mpkg's DEFAULT_REPO_BASE is not %s" % base)
 
     key = verify_signature(d)
     files = read_index(d)

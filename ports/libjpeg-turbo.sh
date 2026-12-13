@@ -2,6 +2,10 @@
 # cmake port: cross/cmake-minix.cmake.  Static library only (cmake has no
 # shared-library rules for the "Minix" system name), no SIMD (needs nasm),
 # no turbojpeg API, no tools.
+COMMENT="Fast JPEG image codec"
+HOMEPAGE=https://libjpeg-turbo.org/
+LICENSE="ijg AND modified-bsd AND zlib"
+CATEGORIES=graphics
 VERSION=3.0.4
 URL=https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/$VERSION/libjpeg-turbo-$VERSION.tar.gz
 

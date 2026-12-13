@@ -1,0 +1,3 @@
+libwpe is the platform-neutral interface between WPE WebKit and the
+backend that displays its output; the backend (WPEBackend-fdo) is loaded
+at run time.

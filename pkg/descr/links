@@ -1,0 +1,3 @@
+Links is a web browser that runs in a text terminal. It displays tables
+and frames, supports https (OpenSSL), and has a menu (Esc) and keyboard
+navigation. Try `links https://example.com`.

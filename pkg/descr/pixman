@@ -1,0 +1,2 @@
+Pixman is a library for low-level pixel manipulation: image compositing
+and trapezoid rasterization. cairo, wlroots, Weston and foot use it.

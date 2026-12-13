@@ -1,0 +1,2 @@
+Little CMS is a small color management engine that converts colors
+between ICC profiles. kitty uses it for image color conversion.

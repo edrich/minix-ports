@@ -1,0 +1,3 @@
+libdisplay-info parses the EDID and DisplayID data that monitors report
+about themselves (name, modes, color characteristics). Weston and
+wlroots use it.

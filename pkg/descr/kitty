@@ -1,0 +1,4 @@
+kitty is a fast, feature-rich terminal emulator with tabs and windows
+(splits), ligatures, true color, the graphics protocol for images, and
+extensions called kittens. On MINIX it renders with OpenGL through
+Mesa's software rasterizer, on Wayland.

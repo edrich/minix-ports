@@ -1,0 +1,3 @@
+Wayland is a protocol for a compositor to talk to its clients. This
+package has libwayland-client, libwayland-server, libwayland-cursor,
+libwayland-egl and the wayland-scanner tool.

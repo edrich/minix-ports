@@ -1,5 +1,9 @@
 # spdlog: C++ logging library using the external fmt port.  No TLS or
 # per-call thread-id lookup (MINIX's toolchain uses emulated TLS).
+COMMENT="Fast C++ logging library"
+HOMEPAGE=https://github.com/gabime/spdlog
+LICENSE=mit
+CATEGORIES=devel
 VERSION=1.14.1
 URL=https://github.com/gabime/spdlog/archive/refs/tags/v$VERSION.tar.gz
 TARBALL=spdlog-$VERSION.tar.gz
