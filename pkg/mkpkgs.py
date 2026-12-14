@@ -344,7 +344,10 @@ def make_package(port, index, baselibs, tools, out, osrel, machine_arch):
             with open(data, "rb") as f:
                 pl.append("@comment MD5:" + hashlib.md5(f.read()).hexdigest())
     pl += ["@pkgdir " + d for d in port.dirs]
-    build_date = time.strftime("%Y-%m-%d %H:%M:%S +0000", time.gmtime())
+    # Reproducible: the same stage and metadata give the same bytes (so
+    # pkg/publish.py uploads only what changed).  The date is the stage's.
+    mtime = max([int(st.st_mtime) for _, _, _, st in entries] or [0])
+    build_date = time.strftime("%Y-%m-%d %H:%M:%S +0000", time.gmtime(mtime))
     build_info = [
         "BUILD_DATE=" + build_date,
         "CATEGORIES=" + (port.meta["CATEGORIES"] or "misc"),
@@ -377,7 +380,6 @@ def make_package(port, index, baselibs, tools, out, osrel, machine_arch):
         if old.match(f) and f != fname:
             os.unlink(os.path.join(out, "All", f))
     dest = os.path.join(out, "All", fname)
-    mtime = int(time.time())
     with open(dest + ".tmp", "wb") as raw:
         with gzip.GzipFile(fileobj=raw, mode="wb", mtime=0,
                            filename="") as gz:
