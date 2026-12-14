@@ -735,7 +735,7 @@ pkg/publish.py            # publish (gh, logged in)
 ### mpkg, the client (`local/mpkg`, Rust)
 
 ```
-pkg_add https://github.com/edrich/minix-ports/releases/download/packages-minix-4.0.0-amd64/mpkg-0.2.0.tgz
+pkg_add https://github.com/edrich/minix-ports/releases/download/packages-minix-4.0.0-amd64/mpkg-0.2.1.tgz
 mpkg update | search WORD... | info PKG... | list
 mpkg install PKG... | upgrade [PKG...] | remove [-r] PKG... | autoremove | clean
 ```

@@ -24,6 +24,8 @@ extern "C" {
     static mut fetchTimeout: c_int;
 }
 
+const TRIES: u32 = 3;
+
 pub fn is_remote(repo: &str) -> bool {
     repo.starts_with("http://") || repo.starts_with("https://")
 }
@@ -91,9 +93,22 @@ pub fn fetch(repo: &str, name: &str, dest: &Path, quiet: bool) -> Result<(), Str
     let _ = fs::remove_file(&tmp);
     let r = if is_remote(repo) {
         let url = format!("{}/{}", repo.trim_end_matches('/'), name);
-        File::create(&tmp)
-            .map_err(|e| format!("{}: {}", tmp.display(), e))
-            .and_then(|mut f| get(&url, &mut f, quiet))
+        // A connection that times out or breaks off is tried again: one
+        // network hiccup should not fail a long install.  Not found is final.
+        let mut r = Err(String::new());
+        for attempt in 1..=TRIES {
+            r = File::create(&tmp)
+                .map_err(|e| format!("{}: {}", tmp.display(), e))
+                .and_then(|mut f| get(&url, &mut f, quiet));
+            match &r {
+                Err(e) if attempt < TRIES && !e.ends_with("Not Found") => {
+                    eprintln!("mpkg: {} (trying again)", e);
+                    std::thread::sleep(std::time::Duration::from_secs(3 * attempt as u64));
+                }
+                _ => break,
+            }
+        }
+        r
     } else {
         let src = Path::new(local_path(repo)).join(name);
         fs::copy(&src, &tmp).map(|_| ()).map_err(|e| format!("{}: {}", src.display(), e))

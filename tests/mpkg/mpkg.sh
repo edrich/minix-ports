@@ -54,6 +54,12 @@ MPKG_REPO=$B/evil mpkg -y install lazygit > /tmp/out 2>&1 && bad "swapped packag
     { has "checksum mismatch" && ok "swapped package refused" || { bad "evil repo:"; cat /tmp/out; }; }
 [ "$(npkgs)" = 1 ] && ok "nothing installed from it" || bad "$(npkgs) packages after the evil repo"
 
+# A repository that fails the first request for each file (503): tried again.
+MPKG_REPO=$B/flaky mpkg -y install zlib > /tmp/out 2>&1 && has "trying again" && pkg_info -qe zlib &&
+    ok "failed downloads tried again: $(grep -c 'trying again' /tmp/out) times" ||
+    { bad "flaky repository:"; cat /tmp/out; }
+mpkg -y remove zlib > /dev/null 2>&1
+
 mpkg -y install lazygit > /tmp/out 2>&1 && ok "install lazygit" || { bad "install:"; cat /tmp/out; }
 grep -E "^  |packages? \(" /tmp/out
 for p in lazygit git openssl zlib gcc-runtime; do
