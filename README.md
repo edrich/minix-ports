@@ -788,18 +788,18 @@ git curl vim` (`DESKTOP_PKGS`) from a repository on the payload disk (the
 closure out of `build/amd64/packages/All`, signed index), and boots it with
 the screen on VNC and the serial console in the terminal.  The
 `minix-desktop` package (`ports/minix-desktop.sh`) is the session files of
-`desktop/` and depends on Hyprland, Waybar, swaybg, foot, cog and NetSurf;
+`desktop/` and depends on Hyprland, Waybar, swaybg, kitty, foot, cog and NetSurf;
 `run-hyprland.sh` remakes it when `desktop/` is newer.  The same works on
 any MINIX 4.0.0 with network: `mpkg install minix-desktop`.
 
 ```
 ./run-hyprland.sh           # prepare when stale, then boot (VNC :1)
 ARCH=amd64 ./run-hyprland.sh # amd64: build/amd64/desktop/; 1024 MB (i386 768) default
-                            # Hyprland starts at boot as "desk"; SUPER/ALT+Return = foot
+                            # Hyprland starts at boot as "desk"; SUPER/ALT+Return = kitty
   minix# start-hyprland ctl clients | status | stop
   minix# start-hyprland             # start it again
   minix# start-hyprland disable     # not at boot (use PERSIST=1); enable: again
-./test-desktop.sh           # gate: autostart at boot, session as desk, foot, web, disable
+./test-desktop.sh           # gate: autostart at boot, session as desk, kitty, foot, web, Power, disable
 ARCH=amd64 ./test-desktop.sh
 ARCH=amd64 NOPREPARE=1 ./test-desktop-shell.sh
 ./test-hyprland.sh ./test-foot.sh ./test-mouse.sh ./test-blit.sh
@@ -810,6 +810,16 @@ ARCH=amd64 NOPREPARE=1 ./test-desktop-shell.sh
   `XDG_RUNTIME_DIR=/tmp/xdg-<user>`, `ulimit -c 0`), default
   `~/.config/hypr/hyprland.conf` on first start (key list in the script
   header).  Root hands over to the desktop user.
+- MOD+Return opens kitty, MOD+SHIFT+Return foot (light; starts at once).
+  Configurations from before get the kitty binding where theirs was the
+  bundled foot one.
+- `desktop/power-menu.sh` -> `/usr/pkg/bin/power-menu`: the bar's Power
+  button (Waybar `custom/power`) opens a small floating foot window
+  (window rules for app-id `power-menu`) asking to power off, restart or
+  end the session; any other key cancels.  Power off and restart go
+  through `su root` (no password while root has none, else su asks in the
+  window: desk is in group wheel).  DejaVu has no power symbol, so the
+  button says "Power".
 - `desktop/web.sh` -> `/usr/pkg/bin/web` (MOD+W): cog on the start page
   `desktop/start.html` (`/usr/pkg/share/minix-desktop/start.html`): an
   address field (a URI, a path, a host name, or words to search) and a few

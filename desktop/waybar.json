@@ -9,7 +9,8 @@
   ],
   "modules-center": [],
   "modules-right": [
-    "clock"
+    "clock",
+    "custom/power"
   ],
   "wlr/workspaces": {
     "format": "{name}",
@@ -20,6 +21,11 @@
   "clock": {
     "format": "{:%a %d %b  %H:%M}",
     "interval": 60,
+    "tooltip": false
+  },
+  "custom/power": {
+    "format": "Power",
+    "on-click": "/usr/pkg/bin/power-menu",
     "tooltip": false
   }
 }

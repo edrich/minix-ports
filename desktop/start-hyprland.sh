@@ -18,7 +18,8 @@
 # waybar.json + waybar.css), installed under /usr/pkg/share/minix-desktop.
 #
 # Keys (MOD = SUPER or ALT; ALT for when the host eats SUPER):
-#   MOD+Return  foot terminal        MOD+Q        close window
+#   MOD+Return  kitty terminal       MOD+Q        close window
+#   MOD+SHIFT+Return  foot terminal (light, starts at once)
 #   MOD+B       NetSurf browser      MOD+W        web (cog, WPE WebKit)
 #   MOD+F       fullscreen           MOD+V        toggle floating
 #   MOD+arrows  move focus           MOD+1..4     workspace 1..4
@@ -91,9 +92,15 @@ if [ ! -f $CONF ]; then
 # Rendering is software (Mesa llvmpipe).  Rounding, shadows and animations
 # keep 60 fps; blur only costs anything behind translucent windows.
 monitor=,preferred,auto,1
+# The mouse is PS/2 (relative); QEMU turns the host pointer's position
+# into movements.  Without acceleration they map 1:1, and the pointer
+# stays where the host's is (after one trip to a corner).  Comments only
+# at the start of a line: Hyprland 0.22 fails on indented ones.
 input {
     kb_layout = us
     follow_mouse = 1
+    accel_profile = flat
+    sensitivity = 0
 }
 general {
     gaps_in = 4
@@ -124,10 +131,14 @@ misc {
 }
 exec-once = /usr/pkg/bin/swaybg -i /usr/pkg/share/minix-desktop/wallpaper-minix.png -m fill > /tmp/swaybg.log 2>&1
 exec-once = /usr/pkg/bin/waybar -c /usr/pkg/share/minix-desktop/waybar.json -s /usr/pkg/share/minix-desktop/waybar.css > /tmp/waybar.log 2>&1
+# The bar's Power button opens this small window (power-menu).
+windowrule = float,^(power-menu)$
+windowrule = center,^(power-menu)$
 CFG
 	for m in SUPER ALT; do
 		cat <<CFG
-bind = $m, Return, exec, /usr/pkg/bin/foot > /tmp/foot-$ME.log 2>&1
+bind = $m, Return, exec, /usr/pkg/bin/kitty > /tmp/kitty-$ME.log 2>&1
+bind = $m SHIFT, Return, exec, /usr/pkg/bin/foot > /tmp/foot-$ME.log 2>&1
 bind = $m, B, exec, /usr/pkg/bin/netsurf-fb -f wl > /tmp/netsurf-$ME.log 2>&1
 bind = $m, W, exec, /usr/pkg/bin/web
 bind = $m, Q, killactive,
@@ -178,6 +189,23 @@ else
 		}
 		{ print }' "$CONF" > "$CONF.new" && mv "$CONF.new" "$CONF"
 	fi
+	# Upgrade the bundled input block (pointer acceleration on, so the
+	# pointer drifted from the host's under QEMU) to the one above; an
+	# edited block stays.
+	if grep -q '^input {$' "$CONF" && ! grep -q 'accel_profile' "$CONF"; then
+		awk '
+		/^input \{$/ { blk = 1; buf = $0 "\n"; next }
+		blk {
+			buf = buf $0 "\n"
+			if ($0 != "}") next
+			if (buf == "input {\n    kb_layout = us\n    follow_mouse = 1\n}\n")
+				printf "# The mouse is PS/2 (relative): no acceleration, so it maps 1:1\n# to the host pointer under QEMU.\ninput {\n    kb_layout = us\n    follow_mouse = 1\n    accel_profile = flat\n    sensitivity = 0\n}\n"
+			else
+				printf "%s", buf
+			blk = 0; next
+		}
+		{ print }' "$CONF" > "$CONF.new" && mv "$CONF.new" "$CONF"
+	fi
 	# Upgrade configurations created before the desktop shell was added.
 	grep -q '^exec-once = /usr/pkg/bin/swaybg ' $CONF ||
 	    echo 'exec-once = /usr/pkg/bin/swaybg -i /usr/pkg/share/minix-desktop/wallpaper-minix.png -m fill > /tmp/swaybg.log 2>&1' >> $CONF
@@ -190,6 +218,22 @@ else
 		    ! grep -q "^bind = $m, W," $CONF &&
 		    echo "bind = $m, W, exec, /usr/pkg/bin/web" >> $CONF
 	done
+	# ... and before kitty was the terminal: the bundled foot binding of
+	# MOD+Return becomes kitty, foot moves to MOD+SHIFT+Return (when free).
+	for m in SUPER ALT; do
+		if grep -q "^bind = $m, Return, exec, /usr/pkg/bin/foot > /tmp/foot-\$ME.log 2>&1\$" $CONF ||
+		    grep -q "^bind = $m, Return, exec, /usr/pkg/bin/foot > /tmp/foot-$ME.log 2>&1\$" $CONF; then
+			sed "s@^bind = $m, Return, exec, /usr/pkg/bin/foot > /tmp/foot-.*\$@bind = $m, Return, exec, /usr/pkg/bin/kitty > /tmp/kitty-$ME.log 2>\&1@" $CONF > $CONF.new &&
+			    mv $CONF.new $CONF
+			grep -q "^bind = $m SHIFT, Return," $CONF ||
+			    echo "bind = $m SHIFT, Return, exec, /usr/pkg/bin/foot > /tmp/foot-$ME.log 2>&1" >> $CONF
+		fi
+	done
+	# ... and before the bar's Power button: float its window.
+	grep -q '^windowrule = float,^(power-menu)\$' $CONF || {
+		echo 'windowrule = float,^(power-menu)$'
+		echo 'windowrule = center,^(power-menu)$'
+	} >> $CONF
 fi
 
 flags=; [ "$(id -u)" = 0 ] && flags=--i-am-really-stupid

@@ -25,9 +25,13 @@ for i, (_, _, data) in enumerate(shots, 1):
     clock = pixels(data, 750, 4, 1024, 27)
     workspace = pixels(data, 2, 4, 38, 27)
     background = pixels(data, 64, 80, 128, 700)
+    power = pixels(data, 968, 6, 1018, 26)    # the Power button, right end
     checks += [
         (f'frame {i}: clock text visible', sum(min(p) > 140 for p in clock) > 150),
         (f'frame {i}: workspace text visible', sum(min(p) > 140 for p in workspace) > 5),
+        (f'frame {i}: Power button visible (red, with text)',
+         sum(p[0] > p[2] + 10 for p in power) > len(power) * .5 and
+         sum(min(p) > 140 for p in power) > 20),
         (f'frame {i}: wallpaper visible', len(set(background)) > 30 and
          sum(p[2] > p[0] + 15 for p in background) > len(background) * .9),
     ]

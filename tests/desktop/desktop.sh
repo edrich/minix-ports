@@ -5,10 +5,14 @@
 #              desk (HARNESS:INPUT:shot2); rc.d stop ends it.  Then
 #              start-hyprland (must run Hyprland as the user "desk"), the
 #              harness presses SUPER+Return (HARNESS:INPUT:openterm) and
-#              types "touch /tmp/deskok" into foot (HARNESS:INPUT:typecmd);
-#              checks the file's owner, foot's UTF-8 locale, start-hyprland
-#              ctl/status/stop, and that a crashing client of the session
-#              leaves no core file.  SUPER+W (openweb) opens the web
+#              types "touch /tmp/deskok" into kitty (HARNESS:INPUT:typecmd),
+#              SUPER+SHIFT+Return (openfoot) and "touch /tmp/footok" into
+#              foot (typefoot); checks the files' owner, foot's UTF-8
+#              locale, start-hyprland ctl/status/stop, and that a crashing
+#              client of the session leaves no core file.  The bar's Power
+#              button (HARNESS:INPUT:power: pointer to the top right corner,
+#              onto the button, click) opens the floating power menu; a key
+#              (cancel) closes it and nothing else happens.  SUPER+W (openweb) opens the web
 #              browser (cog) on the start page; a path typed into its
 #              address field (typeweb) opens, Ctrl+L (ctrll) brings the
 #              start page back with that address, Ctrl+[ (back) returns,
@@ -66,6 +70,8 @@ check "Hyprland runs as desk" '[ "$(owner /usr/pkg/bin/Hyprland)" = desk ]'
 check "second start refused" "! $S > /dev/null"
 sleep 5
 check "ctl monitors" "$S ctl monitors | grep -q Virtual-1"
+check "pointer acceleration off (1:1 with QEMU's pointer)" \
+    "$S ctl getoption input:accel_profile | grep -q flat"
 # The default config's effects (llvmpipe) are in force.
 for o in decoration:rounding=8 decoration:drop_shadow=1 decoration:blur=1 \
     animations:enabled=1; do
@@ -74,15 +80,32 @@ for o in decoration:rounding=8 decoration:drop_shadow=1 decoration:blur=1 \
 done
 
 echo; echo HARNESS:INPUT:openterm
-check "SUPER+Return opens foot" "waitfor 60 '$S ctl clients | grep -q \"class: foot\"'"
+check "SUPER+Return opens kitty" "waitfor 90 '$S ctl clients | grep -q \"class: kitty\"'"
+check "kitty runs as desk" '[ "$(owner /usr/pkg/bin/kitty)" = desk ]'
+sleep 10	# kitty's first frame and shell prompt
+echo; echo HARNESS:INPUT:typecmd
+check "typed command ran in kitty" "waitfor 30 '[ -f /tmp/deskok ]'"
+check "as desk" '[ "$(ls -l /tmp/deskok | awk "{print \$3}")" = desk ]'
+echo; echo HARNESS:INPUT:openfoot
+check "SUPER+SHIFT+Return opens foot" "waitfor 60 '$S ctl clients | grep -q \"class: foot\"'"
 check "foot runs as desk" '[ "$(owner /usr/pkg/bin/foot)" = desk ]'
 sleep 5	# shell prompt
-echo; echo HARNESS:INPUT:typecmd
-check "typed command ran" "waitfor 30 '[ -f /tmp/deskok ]'"
-check "as desk" '[ "$(ls -l /tmp/deskok | awk "{print \$3}")" = desk ]'
+echo; echo HARNESS:INPUT:typefoot
+check "typed command ran in foot" "waitfor 30 '[ -f /tmp/footok ]'"
 check "foot found a UTF-8 locale" '! grep -q "not a UTF-8 locale" /tmp/foot-desk.log'
 sleep 2
 echo; echo HARNESS:INPUT:shot; sleep 4
+
+# The bar's Power button: a menu window, floating; another key cancels.
+menu() { $S ctl clients | awk 'BEGIN { RS = "" } /class: power-menu/'; }
+echo; echo HARNESS:INPUT:power
+check "Power button opens the power menu" "waitfor 30 '[ -n \"\$(menu)\" ]'"
+check "the menu floats" 'menu | grep -q "floating: 1"'
+sleep 3
+echo; echo HARNESS:INPUT:shotpower; sleep 4
+echo; echo HARNESS:INPUT:cancel
+check "a key cancels it" "waitfor 15 '[ -z \"\$(menu)\" ]'"
+check "the session goes on" "$S status > /dev/null"
 
 # The web browser (cog): its log tells which pages loaded.
 W=/tmp/web-desk.log
@@ -117,6 +140,7 @@ check "crashed client left no core file" \
 check "Hyprland survived it" "$S status > /dev/null"
 check "stop" "$S stop && ! $S status > /dev/null"
 check "no core files after stop" '[ -z "$(ls /home/desk/core.* 2>/dev/null)" ]'
+echo "== kitty log"; grep -v '^$' /tmp/kitty-desk.log | head -20
 echo "== foot log"; grep -v '^$' /tmp/foot-desk.log | head -20
 echo "== web log"; grep -v '^$' $W | cut -c1-160 | head -20
 echo "== Hyprland log (errors)"; grep -aE 'ERR|CRIT' /tmp/hyprland-desk.out | head -20

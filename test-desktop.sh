@@ -29,6 +29,7 @@ case "$ARCH" in
 		SHOT="$HERE/tests/last-desktop.ppm"
 		SHOT2="$HERE/tests/last-desktop-boot.ppm"
 		SHOTW="$HERE/tests/last-desktop-web.ppm"
+		SHOTP="$HERE/tests/last-desktop-power.ppm"
 		MEM=${MEM:-768}
 		;;
 	amd64)
@@ -39,6 +40,7 @@ case "$ARCH" in
 		SHOT="$HERE/tests/last-desktop-amd64.ppm"
 		SHOT2="$HERE/tests/last-desktop-boot-amd64.ppm"
 		SHOTW="$HERE/tests/last-desktop-web-amd64.ppm"
+		SHOTP="$HERE/tests/last-desktop-power-amd64.ppm"
 		MEM=${MEM:-1024}
 		;;
 	*) echo "test-desktop: unsupported ARCH=$ARCH" >&2; exit 1 ;;
@@ -47,11 +49,17 @@ esac
 [ -n "${NOPREPARE:-}" ] && [ -f "$IMG" ] || ARCH="$ARCH" "$HERE/run-hyprland.sh" prepare
 rm -rf "$WORK"; mkdir -p "$WORK/payload/scripts"
 cp "$HERE/tests/desktop/"*.sh "$WORK/payload/scripts/"
-rm -f "$SHOT" "$SHOT2" "$SHOTW" "$LOG"
+rm -f "$SHOT" "$SHOT2" "$SHOTW" "$SHOTP" "$LOG"
 TYPE="sendkey t; sendkey o; sendkey u; sendkey c; sendkey h; sendkey spc"
 TYPE="$TYPE; sendkey slash; sendkey t; sendkey m; sendkey p; sendkey slash"
 TYPE="$TYPE; sendkey d; sendkey e; sendkey s; sendkey k; sendkey o; sendkey k"
 TYPE="$TYPE; sendkey ret"
+TYPEF=$(echo "$TYPE" | sed 's/sendkey d; sendkey e; sendkey s; sendkey k/sendkey f; sendkey o; sendkey o; sendkey t/')
+# The bar's Power button: pointer into the top right corner (flat
+# acceleration: QEMU's movements map 1:1, the corner clamps), then 30
+# pixels left and 16 down onto the button; click.
+POWER="mouse_move 800 -800; mouse_move 800 -800; mouse_move -30 16"
+POWER="$POWER; mouse_button 1; mouse_button 0"
 WEB="sendkey slash; sendkey e; sendkey t; sendkey c; sendkey slash"
 WEB="$WEB; sendkey m; sendkey o; sendkey t; sendkey d; sendkey ret"
 rc=0
@@ -65,6 +73,9 @@ boot() {	# <log suffix> <image> <harness args...>
 boot session "$IMG" \
 	--input "openterm=sendkey meta_l-ret" --input "typecmd=$TYPE" \
 	--input "shot=screendump $SHOT" --input "shot2=screendump $SHOT2" \
+	--input "openfoot=sendkey meta_l-shift-ret" --input "typefoot=$TYPEF" \
+	--input "power=$POWER" --input "shotpower=screendump $SHOTP" \
+	--input "cancel=sendkey c" \
 	--input "openweb=sendkey meta_l-w" --input "typeweb=$WEB" \
 	--input "ctrll=sendkey ctrl-l" --input "back=sendkey ctrl-bracket_left" \
 	--input "closeweb=sendkey ctrl-w" --input "shotweb=screendump $SHOTW" \
@@ -78,8 +89,8 @@ boot disabled "$WORK/disabled.img" \
 rm -f "$WORK/disabled.img"
 grep -a '^DESKTOP' "$LOG" | tr -d '\r'
 # The web screendump (after Ctrl+L): the start page's background fills
-# the browser's tile, about half the screen.  A view that stopped drawing
-# is white.
+# the browser's tile, a quarter of the screen (beside kitty and foot).
+# A view that stopped drawing is white.
 if [ -f "$SHOTW" ]; then
 	s=$(python3 - "$SHOTW" <<'PY'
 import sys
@@ -91,8 +102,8 @@ n = sum(1 for i in range(0, w * h * 3, 3 * 7)
 print(int(100 * n * 7 / (w * h)))
 PY
 )
-	if [ "$s" -ge 25 ] && [ "$s" -le 60 ]; then echo "DESKTOP: ok   web start page drawn: $s%"
-	else echo "DESKTOP: FAIL web start page drawn: $s% (want 25..60%)"; rc=1; fi
+	if [ "$s" -ge 12 ] && [ "$s" -le 60 ]; then echo "DESKTOP: ok   web start page drawn: $s%"
+	else echo "DESKTOP: FAIL web start page drawn: $s% (want 12..60%)"; rc=1; fi
 else
 	echo "DESKTOP: FAIL web: no screendump"; rc=1
 fi

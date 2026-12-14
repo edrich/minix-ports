@@ -35,3 +35,15 @@ window#waybar {
   padding: 0 10px;
   color: #d7e6ef;
 }
+
+#custom-power {
+  padding: 0 10px;
+  margin: 3px 4px 3px 0;
+  color: #d7e6ef;
+  background: #4a2a30;
+}
+
+#custom-power:hover {
+  background: #9d4d52;
+  color: #ffffff;
+}
