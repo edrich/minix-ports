@@ -127,7 +127,7 @@ diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' -x wlroots -x hyprlan
      inline std::string logFile;
 diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' -x wlroots -x hyprland-protocols a/src/events/Monitors.cpp b/src/events/Monitors.cpp
 --- a/src/events/Monitors.cpp	2023-02-21 01:17:31.000000000 +0200
-+++ b/src/events/Monitors.cpp	2026-11-10 16:25:25.015752984 +0200
++++ b/src/events/Monitors.cpp	2026-12-14 16:35:35.624299440 +0200
 @@ -5,6 +5,59 @@
  #include "Events.hpp"
  #include "../debug/HyprCtl.hpp"
@@ -188,7 +188,18 @@ diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' -x wlroots -x hyprlan
  // --------------------------------------------------------- //
  //   __  __  ____  _   _ _____ _______ ____  _____   _____   //
  //  |  \/  |/ __ \| \ | |_   _|__   __/ __ \|  __ \ / ____|  //
-@@ -201,6 +254,8 @@
+@@ -109,7 +162,9 @@
+         return; // cannot draw on session inactive (different tty)
+     }
+ 
+-    if (!PMONITOR->m_bEnabled)
++    // MINIX: on shutdown the monitors are removed while a frame event is
++    // still pending; front() below on the empty list aborted (SIGABRT).
++    if (!PMONITOR->m_bEnabled || g_pCompositor->m_vMonitors.empty())
+         return;
+ 
+     static std::chrono::high_resolution_clock::time_point startRender        = std::chrono::high_resolution_clock::now();
+@@ -201,6 +256,8 @@
      g_pCompositor->cleanupFadingOut(PMONITOR->ID);
  
      if (!hasChanged && *PDAMAGETRACKINGMODE != DAMAGE_TRACKING_NONE && PMONITOR->forceFullFrames == 0 && damageBlinkCleanup == 0) {
@@ -197,7 +208,7 @@ diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' -x wlroots -x hyprlan
          pixman_region32_fini(&damage);
          wlr_output_rollback(PMONITOR->output);
  
-@@ -246,6 +301,13 @@
+@@ -246,6 +303,13 @@
      // TODO: this is getting called with extents being 0,0,0,0 should it be?
      // potentially can save on resources.
  
@@ -211,7 +222,7 @@ diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' -x wlroots -x hyprlan
      g_pHyprOpenGL->begin(PMONITOR, &damage);
  
      if (PMONITOR->isMirror()) {
-@@ -254,8 +316,14 @@
+@@ -254,8 +318,14 @@
          g_pHyprOpenGL->clear(CColor(17.0 / 255.0, 17.0 / 255.0, 17.0 / 255.0, 1.0));
          g_pHyprOpenGL->clearWithTex(); // will apply the hypr "wallpaper"
  
@@ -226,7 +237,7 @@ diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' -x wlroots -x hyprlan
          // if correct monitor draw hyprerror
          if (PMONITOR == g_pCompositor->m_vMonitors.front().get())
              g_pHyprError->draw();
-@@ -285,6 +353,9 @@
+@@ -285,6 +355,9 @@
  
      g_pHyprOpenGL->end();
  
@@ -236,7 +247,7 @@ diff -ruN -x '*.orig' -x '*.rej' -x __pycache__ -x '*.pyc' -x wlroots -x hyprlan
      // calc frame damage
      pixman_region32_t frameDamage;
      pixman_region32_init(&frameDamage);
-@@ -306,7 +377,14 @@
+@@ -306,7 +379,14 @@
      pixman_region32_fini(&frameDamage);
      pixman_region32_fini(&damage);
  
