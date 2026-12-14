@@ -817,13 +817,22 @@ ARCH=amd64 NOPREPARE=1 ./test-desktop-shell.sh
   go back/forward (cog's Alt+arrows are the session's focus keys), Ctrl+W
   closes.  Configurations written before MOD+W existed get it added.
 - The package's +INSTALL (`pkg/scripts/minix-desktop.*`): user `desk`
-  (`useradd -G operator`: /dev/drm0 and /dev/input/event* are
-  root:operator 660; operator is gid 0 on MINIX, so `ls` shows "wheel"),
+  (`useradd -G operator -G wheel`: /dev/drm0 and /dev/input/event* are
+  root:operator 660; operator is gid 0 on MINIX, so `ls` shows "wheel";
+  su checks wheel's member list by name, so desk is in it too and can su
+  to root from the session's terminal),
   `/etc/rc.d/hyprland` + `hyprland=YES` in `/etc/rc.conf` (the session
   starts at boot; an existing `hyprland=` setting is kept).
   `desktop/install.sh` (run in the guest by the prepare step) runs mpkg,
   then writes `/etc/ifconfig.em0` (DHCP at boot; `NONET=1
   ./run-hyprland.sh` boots without a NIC).
+- `pkg/release-image.sh [--publish]`: the downloadable HyprMinix image.
+  A fresh prepare, then `build/amd64/release/hyprminix-<release>-amd64.img.xz`
+  and its `.sha256`; `--publish` uploads both to the GitHub release
+  `hyprminix-<release>` of edrich/minix (tagged at the minix commit; it
+  refuses unpushed or uncommitted trees).  The image boots with plain
+  QEMU through its own boot loader: see the Quick start in the minix
+  README.
 - While Hyprland runs it owns keyboard and mouse: the VGA text console
   gets no keys.  Serial console and network logins are unaffected.
 

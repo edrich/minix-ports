@@ -46,6 +46,7 @@ session) ;;
 esac
 
 check "desktop user in group operator" 'id desk | grep -q "groups=.*0("'
+check "desktop user can su to root" '[ "$(su -l desk -c "su root -c \"id -u\"" < /dev/null)" = 0 ]'
 check "rc.d script installed, on by default" \
 	'[ -x /etc/rc.d/hyprland ] && grep -q "^hyprland=YES" /etc/rc.conf'
 check "Hyprland started at boot" "waitfor 60 '$S status > /dev/null'"

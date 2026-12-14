@@ -6,7 +6,7 @@
 # the compositor and every program the session's key bindings start.
 # run-hyprland.sh builds the desktop image by installing this package.
 LOCAL=yes
-VERSION=1.2
+VERSION=1.3
 COMMENT="HyprMinix desktop: Hyprland session with Waybar, foot and a web browser"
 HOMEPAGE=https://github.com/edrich/minix-ports
 LICENSE=2-clause-bsd

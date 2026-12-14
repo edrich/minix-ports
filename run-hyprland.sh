@@ -125,7 +125,8 @@ fi
 
 cat <<EOF
 == MINIX on VNC 127.0.0.1:$((5900 + VNC)) (display :$VNC); console below.
-   Log in as root, run: start-hyprland     Quit: poweroff, or Ctrl-A x
+   Hyprland starts at boot.  Serial console: root, no password.
+   Quit: poweroff, or Ctrl-A x
 EOF
 snap=,snapshot=on; [ -n "${PERSIST:-}" ] && snap=
 mods=$(cd "$BOOTDIR" && ls mod* | sort | tr '\n' ',' | sed 's/,$//')

@@ -5,6 +5,13 @@ cp "$PREFIX/share/examples/rc.d/hyprland" /etc/rc.d/hyprland
 chmod 555 /etc/rc.d/hyprland
 grep -q '^hyprland=' /etc/rc.conf 2> /dev/null || echo 'hyprland=YES' >> /etc/rc.conf
 # The desktop user: group operator (gid 0 on MINIX, like wheel) owns
-# /dev/drm0 and /dev/input/event*.  No password: reached with su from root.
-id desk > /dev/null 2>&1 ||
-    /usr/sbin/useradd -m -g users -G operator -c "Desktop user" desk
+# /dev/drm0 and /dev/input/event*; group wheel lets it su to root (mpkg
+# from the session's terminal; su checks wheel's member list by name).
+# No password: reached with su from root.
+if id desk > /dev/null 2>&1; then
+	awk -F: '$1 == "wheel" { n = split($4, m, ","); for (i = 1; i <= n; i++) if (m[i] == "desk") f = 1 }
+	    END { exit !f }' /etc/group ||
+		/usr/sbin/usermod -G operator -G wheel desk
+else
+	/usr/sbin/useradd -m -g users -G operator -G wheel -c "Desktop user" desk
+fi
