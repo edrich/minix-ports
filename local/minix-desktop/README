@@ -1,0 +1,5 @@
+minix-desktop: the MINIX Hyprland session as a package.  Its files are
+those of ../../desktop (start-hyprland, web, wallpapers, Waybar
+configuration, start page, the rc.d script); ports/minix-desktop.sh
+installs them, and its DEPENDS pull in Hyprland and the programs the
+session runs.

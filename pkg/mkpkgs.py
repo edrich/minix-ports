@@ -33,6 +33,7 @@ index is rebuilt from all packages present in DIR/All.
 """
 
 import argparse
+import fnmatch
 import gzip
 import hashlib
 import io
@@ -57,7 +58,25 @@ ARCHES = {
 }
 
 META_VARS = ("VERSION", "PKGVERSION", "PKGREVISION", "COMMENT", "HOMEPAGE",
-             "LICENSE", "CATEGORIES", "DEPENDS", "URL")
+             "LICENSE", "CATEGORIES", "DEPENDS", "URL", "PKG_OMIT")
+
+# Install scripts: pkg/scripts/<port>.<phase> fragments, and triggers for
+# files a package ships.  pkg_add runs "+INSTALL <pkg> PRE-INSTALL" before
+# extracting and "... POST-INSTALL" after; pkg_delete runs "+DEINSTALL <pkg>
+# DEINSTALL" before removing files and "... POST-DEINSTALL" after.
+PHASES = {"+INSTALL": ("PRE-INSTALL", "POST-INSTALL"),
+          "+DEINSTALL": ("DEINSTALL", "POST-DEINSTALL")}
+FONT_CACHE = """\
+# fonts changed: refresh fontconfig's cache (when fontconfig is installed)
+[ -x "$PREFIX/bin/fc-cache" ] && "$PREFIX/bin/fc-cache" -s > /dev/null 2>&1
+"""
+MIME_DB = """\
+# MIME definitions changed: rebuild the shared MIME database
+[ -x "$PREFIX/bin/update-mime-database" ] &&
+    "$PREFIX/bin/update-mime-database" "$PREFIX/share/mime" > /dev/null 2>&1
+"""
+TRIGGERS = [("share/fonts/", FONT_CACHE, ("POST-INSTALL", "POST-DEINSTALL")),
+            ("share/mime/packages/", MIME_DB, ("POST-INSTALL", "POST-DEINSTALL"))]
 
 
 def die(msg):
@@ -181,6 +200,12 @@ class Port:
                     self.outside.append("/" + p)
             if (d.startswith(root + "/") and not files and not subdirs):
                 self.dirs.append(os.path.relpath(d, root))
+        # PKG_OMIT: files made on the guest by +INSTALL (caches), not packaged
+        omit = self.meta["PKG_OMIT"].split()
+        if omit:
+            keep = lambda p: not any(fnmatch.fnmatch(p, o) for o in omit)
+            self.files = [p for p in self.files if keep(p)]
+            self.dirs = [p for p in self.dirs if keep(p)]
         self.files.sort()
         self.dirs.sort()
 
@@ -226,6 +251,38 @@ def index_port(index, port, top):
                       % (rel, other.name, port.name), file=sys.stderr)
             continue
         index[name] = port
+
+
+def make_scripts(port):
+    """+INSTALL and +DEINSTALL texts (None when empty)."""
+    parts = {ph: [] for phs in PHASES.values() for ph in phs}
+    for ph in parts:
+        frag = os.path.join(HERE, "pkg", "scripts",
+                            "%s.%s" % (port.name, ph.lower()))
+        if os.path.exists(frag):
+            with open(frag) as f:
+                parts[ph].append(f.read().rstrip("\n") + "\n")
+    for prefix, text, phases in TRIGGERS:
+        if any(p.startswith(prefix) for p in port.files):
+            for ph in phases:
+                parts[ph].append(text)
+    out = {}
+    for script, phases in PHASES.items():
+        if not any(parts[ph] for ph in phases):
+            continue
+        t = ["#!/bin/sh",
+             "# %s of %s (minix-ports pkg/mkpkgs.py)" % (script, port.pkgname),
+             'PREFIX=${PKG_PREFIX:-/%s}' % PREFIX,
+             'case "$2" in']
+        for ph in phases:
+            if parts[ph]:
+                t.append("%s)" % ph)
+                t += ["\t" + l if l else l
+                      for l in "".join(parts[ph]).rstrip("\n").split("\n")]
+                t.append("\t;;")
+        t += ["esac", "exit 0", ""]
+        out[script] = "\n".join(t)
+    return out
 
 
 def make_package(port, index, baselibs, tools, out, osrel, machine_arch):
@@ -303,6 +360,10 @@ def make_package(port, index, baselibs, tools, out, osrel, machine_arch):
         ("+CONTENTS", "\n".join(pl) + "\n"),
         ("+COMMENT", port.meta["COMMENT"] + "\n"),
         ("+DESC", port.meta["DESCR"] + "\n"),
+    ]
+    scripts = make_scripts(port)
+    meta += [(n, scripts[n]) for n in ("+INSTALL", "+DEINSTALL") if n in scripts]
+    meta += [
         ("+BUILD_INFO", "\n".join(build_info) + "\n"),
         ("+SIZE_PKG", "%d\n" % size),
         ("+SIZE_ALL", "%d\n" % size),
@@ -325,7 +386,8 @@ def make_package(port, index, baselibs, tools, out, osrel, machine_arch):
                 for name, text in meta:
                     data = text.encode()
                     ti = tarfile.TarInfo(name)
-                    ti.size, ti.mode, ti.mtime = len(data), 0o644, mtime
+                    ti.size, ti.mtime = len(data), mtime
+                    ti.mode = 0o755 if name in PHASES else 0o644
                     ti.uname, ti.gname = "root", "wheel"
                     tar.addfile(ti, io.BytesIO(data))
                 for rel, kind, data, st in entries:

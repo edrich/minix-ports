@@ -85,6 +85,19 @@ mpkg -y autoremove > /tmp/out 2>&1 && ok "autoremove" || { bad "autoremove:"; ca
 [ "$(pkg_info -e mpkg)" = mpkg-$MV ] && [ "$(npkgs)" = 1 ] && ok "only mpkg is left" ||
     { bad "left:"; pkg_info; }
 [ ! -e /usr/pkg/bin/git ] && [ ! -e /usr/pkg/bin/lazygit ] && ok "their files are gone" || bad "files left"
+# Install scripts: caches made on install, gone on removal.
+mpkg -y install fontconfig shared-mime-info > /tmp/out 2>&1 && ok "install fontconfig shared-mime-info" ||
+    { bad "install fontconfig shared-mime-info:"; cat /tmp/out; }
+[ -d /usr/pkg/var/cache/fontconfig ] && fc-list : family | grep -qx 'DejaVu Sans' &&
+    ok "font cache made; fc-list: DejaVu Sans" || bad "font cache: $(fc-list : family 2>&1 | head -3)"
+[ -f /usr/pkg/share/mime/mime.cache ] && grep -q '^text/html$' /usr/pkg/share/mime/types &&
+    ok "MIME database made on the guest" || bad "MIME database: $(ls /usr/pkg/share/mime 2>&1 | head -5)"
+mpkg -y remove fontconfig shared-mime-info > /tmp/out 2>&1 && mpkg -y autoremove >> /tmp/out 2>&1 &&
+    ok "remove + autoremove" || { bad "remove fontconfig shared-mime-info:"; cat /tmp/out; }
+n=$(find /usr/pkg/var/cache/fontconfig /usr/pkg/share/mime /usr/pkg/share/fonts -type f 2>/dev/null | wc -l | tr -d ' ')
+[ "$n" = 0 ] && ok "no cache or database file left" || bad "$n files left: $(find /usr/pkg/var/cache/fontconfig /usr/pkg/share/mime -type f | head -3)"
+[ "$(pkg_info -e mpkg)" = mpkg-$MV ] && [ "$(npkgs)" = 1 ] && ok "only mpkg is left again" ||
+    { bad "left:"; pkg_info; }
 mpkg clean > /tmp/out 2>&1 && ok "$(cat /tmp/out)" || bad "clean"
 
 if [ $fails = 0 ]; then echo MPKG-OK; else echo "MPKG: $fails failed"; fi

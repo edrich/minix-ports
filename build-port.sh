@@ -265,5 +265,5 @@ DESTDIR=$STAGE
 port_install
 DESTDIR=$ROOTFS
 # -a keeps hard links (Mesa's DRI drivers are one file, several names)
-cp -a "$STAGE/." "$ROOTFS/"
+cp -a --remove-destination "$STAGE/." "$ROOTFS/"
 echo "build-port: $NAME $VERSION installed into $ROOTFS$PREFIX (stage $STAGE)"

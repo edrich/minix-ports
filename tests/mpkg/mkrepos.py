@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """mkrepos.py PKGDIR OUT - the repositories test-mpkg.sh serves, from the
 packages in PKGDIR (build/amd64/packages/All), each OUT/<name>/:
-  good  mpkg's and lazygit's dependency closures, signed
+  good  the dependency closures of mpkg, lazygit, fontconfig and
+        shared-mime-info, signed
   bad   good with a broken signature            (mpkg update must refuse)
   evil  good's signed index, zlib's file swapped (mpkg install must refuse)
   next  good with zlib-1.3.1nb1 (same files)     (mpkg upgrade)
@@ -57,7 +58,7 @@ def bump(src, dst, newname):
 def main():
     pkgdir, out = sys.argv[1], sys.argv[2]
     shutil.rmtree(out, ignore_errors=True)
-    files = sorted(set(closure(pkgdir, ["mpkg", "lazygit"])))
+    files = sorted(set(closure(pkgdir, ["mpkg", "lazygit", "fontconfig", "shared-mime-info"])))
     good = os.path.join(out, "good")
     os.makedirs(good)
     for f in files:

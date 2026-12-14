@@ -1,0 +1,5 @@
+# the database update-mime-database made (not in the package; PKG_OMIT):
+# everything but the definitions in packages/
+if cd "$PREFIX/share/mime" 2> /dev/null; then
+	for f in *; do [ "$f" = packages ] || rm -rf "$f"; done
+fi

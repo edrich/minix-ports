@@ -715,6 +715,19 @@ pkg/publish.py            # publish (gh, logged in)
 - In the guest: `PKG_PATH=/path/to/All pkg_add lazygit`.  Root's login
   `PATH` (etc/root/dot.profile) has /usr/pkg/bin; the harness shell
   does not.
+- Install scripts: `pkg/scripts/<port>.<phase>` (phase `pre-install`,
+  `post-install`, `deinstall`, `post-deinstall`) become the package's
+  `+INSTALL` / `+DEINSTALL`, which pkg_add and pkg_delete run as root,
+  `PREFIX` set.  mkpkgs.py adds triggers itself: a package with files in
+  `share/fonts/` runs `fc-cache -s` after install and removal (when
+  fontconfig is there; fontconfig makes the cache when installed and
+  removes `/usr/pkg/var/cache/fontconfig` when removed), one with
+  `share/mime/packages/*.xml` runs `update-mime-database` (built for MINIX
+  in shared-mime-info, whose generated database is left out of the
+  package, `PKG_OMIT`, and removed with it).  `minix-desktop` adds its user
+  and rc.d script this way.
+- `PKG_OMIT="glob..."` in a recipe: stage files (relative to /usr/pkg) that
+  are not packaged, e.g. what an install script generates.
 - Package file names keep only `[A-Za-z0-9._-]` (`libsigc__-2.12.1.tgz`
   for `libsigc++-2.12.1`): GitHub renames other characters in asset
   names.  `FILE_NAME` in pkg_summary gives the file.
@@ -762,9 +775,15 @@ mpkg install PKG... | upgrade [PKG...] | remove [-r] PKG... | autoremove | clean
 
 ## Desktop image (Hyprland session)
 
-`run-hyprland.sh` makes `build/desktop/minix-desktop.img` (the OS image +
-the ports in `/usr/pkg` + the session files of `desktop/`) and boots it
-with the screen on VNC and the serial console in the terminal:
+`run-hyprland.sh` makes `build/amd64/desktop/minix-desktop.img` from
+packages: the OS image (which has mpkg) plus `mpkg install minix-desktop
+git curl vim` (`DESKTOP_PKGS`) from a repository on the payload disk (the
+closure out of `build/amd64/packages/All`, signed index), and boots it with
+the screen on VNC and the serial console in the terminal.  The
+`minix-desktop` package (`ports/minix-desktop.sh`) is the session files of
+`desktop/` and depends on Hyprland, Waybar, swaybg, foot, cog and NetSurf;
+`run-hyprland.sh` remakes it when `desktop/` is newer.  The same works on
+any MINIX 4.0.0 with network: `mpkg install minix-desktop`.
 
 ```
 ./run-hyprland.sh           # prepare when stale, then boot (VNC :1)
@@ -789,12 +808,13 @@ ARCH=amd64 NOPREPARE=1 ./test-desktop-shell.sh
   links.  Ctrl+L brings it back with the current address, Ctrl+[ / Ctrl+]
   go back/forward (cog's Alt+arrows are the session's focus keys), Ctrl+W
   closes.  Configurations written before MOD+W existed get it added.
-- `desktop/install.sh` (run in the guest by the prepare step): user
-  `desk` (`useradd -G operator`: /dev/drm0 and /dev/input/event* are
+- The package's +INSTALL (`pkg/scripts/minix-desktop.*`): user `desk`
+  (`useradd -G operator`: /dev/drm0 and /dev/input/event* are
   root:operator 660; operator is gid 0 on MINIX, so `ls` shows "wheel"),
-  `/etc/rc.d/hyprland` + `hyprland=NO` in `/etc/rc.conf`,
-  `/etc/ifconfig.em0` (DHCP at boot; `NONET=1 ./run-hyprland.sh` boots
-  without a NIC).  git and curl are in the user's PATH (`/usr/pkg/bin`).
+  `/etc/rc.d/hyprland` + `hyprland=NO` in `/etc/rc.conf`.
+  `desktop/install.sh` (run in the guest by the prepare step) runs mpkg,
+  then writes `/etc/ifconfig.em0` (DHCP at boot; `NONET=1
+  ./run-hyprland.sh` boots without a NIC).
 - While Hyprland runs it owns keyboard and mouse: the VGA text console
   gets no keys.  Serial console and network logins are unaffected.
 

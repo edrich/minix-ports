@@ -1,0 +1,8 @@
+# /etc/rc.d/hyprland (enabled by hyprland=YES: start-hyprland enable)
+cp "$PREFIX/share/examples/rc.d/hyprland" /etc/rc.d/hyprland
+chmod 555 /etc/rc.d/hyprland
+grep -q '^hyprland=' /etc/rc.conf 2> /dev/null || echo 'hyprland=NO' >> /etc/rc.conf
+# The desktop user: group operator (gid 0 on MINIX, like wheel) owns
+# /dev/drm0 and /dev/input/event*.  No password: reached with su from root.
+id desk > /dev/null 2>&1 ||
+    /usr/sbin/useradd -m -g users -G operator -c "Desktop user" desk

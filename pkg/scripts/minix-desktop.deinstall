@@ -1,0 +1,3 @@
+# /etc/rc.d/hyprland, unless changed; the user "desk" and its home stay
+cmp -s "$PREFIX/share/examples/rc.d/hyprland" /etc/rc.d/hyprland &&
+    rm -f /etc/rc.d/hyprland

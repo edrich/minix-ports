@@ -1,0 +1,2 @@
+# the cache fc-cache made is no file of the package
+rm -rf "$PREFIX/var/cache/fontconfig"

@@ -1,6 +1,6 @@
 #!/bin/sh
-# start-hyprland - the MINIX Hyprland session (installed into the desktop
-# image by run-hyprland.sh as /usr/pkg/bin/start-hyprland).
+# start-hyprland - the MINIX Hyprland session (package minix-desktop:
+# /usr/pkg/bin/start-hyprland).
 #
 #   start-hyprland            start Hyprland on /dev/drm0 in the background
 #   start-hyprland stop       stop it
@@ -10,7 +10,7 @@
 #                             in /etc/rc.conf, see /etc/rc.d/hyprland
 #
 # Root hands over to the desktop user ($HYPRLAND_USER, default "desk", made
-# by run-hyprland.sh; member of group operator for /dev/drm0 and
+# by the minix-desktop package; member of group operator for /dev/drm0 and
 # /dev/input/event*) when that user exists; HYPRLAND_USER=root keeps root.
 # Logs: /tmp/hyprland-<user>.out, /tmp/swaybg.log and /tmp/waybar.log.
 # Config: ~/.config/hypr/hyprland.conf, written on first start.  The default

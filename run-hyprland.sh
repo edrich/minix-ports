@@ -2,15 +2,18 @@
 # run-hyprland.sh - boot MINIX with the ports tree installed, for trying
 # Hyprland by hand.
 #
-#  1. Prepare (automatic when stale): copy ../minix/minix_x86.img to
-#     build/desktop/minix-desktop.img and install rootfs/usr/pkg (stripped,
-#     via stage-payload.sh) plus the session files of desktop/ into it
-#     (desktop/install.sh: start-hyprland, /etc/rc.d/hyprland, the desktop
-#     user "desk", DHCP on em0), using the headless harness with --persist.  Redone
-#     whenever the base image, rootfs/usr/pkg or desktop/ is newer than the
-#     desktop image.  The default ARCH=amd64 uses minix_amd64.img,
-#     rootfs-amd64 and build/amd64/desktop instead; ARCH=i386 the 32-bit
-#     ones named here.
+#  1. Prepare (automatic when stale): copy ../minix/minix_amd64.img (it has
+#     mpkg) to build/amd64/desktop/minix-desktop.img and install the
+#     desktop there from packages: `mpkg install $DESKTOP_PKGS` (default
+#     minix-desktop git curl vim) from a repository on the payload disk
+#     (their closure out of
+#     build/amd64/packages/All, with the signed index), then DHCP on em0
+#     (desktop/install.sh), using the headless harness with --persist.
+#     The minix-desktop package (desktop/ files; ports/minix-desktop.sh)
+#     is remade first when desktop/ is newer.  Redone whenever the base
+#     image or the package index is newer than the desktop image.
+#     ARCH=i386: minix_x86.img and build/desktop (no packages are made
+#     for i386 any more).
 #  2. Boot it: serial console (root login, no password) in this terminal,
 #     screen on VNC 127.0.0.1:5901 (a viewer is started if one is found).
 #     In the guest: `start-hyprland` (runs Hyprland as "desk"), then
@@ -19,6 +22,7 @@
 #     Leave with `poweroff`, or Ctrl-A x.
 #
 # Env: ARCH=i386|amd64  IMAGE=<base image>  VNC=<display, default 1>
+#      DESKTOP_PKGS=<packages of the desktop image, see 1.>
 #      MEM=<MB, default 768 on i386, 1024 on amd64: the web browser>
 #      PERSIST=1 (keep guest changes; default snapshot - crashed
 #      compositors' core dumps otherwise fill the root fs)
@@ -34,7 +38,6 @@ ARCH=${ARCH:-amd64}
 case "$ARCH" in
 	i386)
 		BASE=${IMAGE:-$REPO/minix_x86.img}
-		ROOTFS=$HERE/rootfs
 		WORK=$HERE/build/desktop
 		BOOTDIR=$HERE/../obj.docker.i386/destdir.i386/boot/minix/.temp
 		[ -d "$BOOTDIR" ] || BOOTDIR=$HERE/../obj.i386/destdir.i386/boot/minix/.temp
@@ -43,7 +46,6 @@ case "$ARCH" in
 		;;
 	amd64)
 		BASE=${IMAGE:-$REPO/minix_amd64.img}
-		ROOTFS=$HERE/rootfs-amd64
 		WORK=$HERE/build/amd64/desktop
 		BOOTDIR=$HERE/../obj.docker.amd64/destdir.amd64/boot/minix/.temp
 		[ -d "$BOOTDIR" ] || BOOTDIR=$HERE/../obj.amd64/destdir.amd64/boot/minix/.temp
@@ -55,24 +57,45 @@ esac
 IMG=$WORK/minix-desktop.img
 VNC=${VNC:-1}
 
+PKGS=$HERE/build/$ARCH/packages/All
+# What the desktop image comes with (more: mpkg install, in the guest).
+DESKTOP_PKGS=${DESKTOP_PKGS:-minix-desktop git curl vim}
+
+# The minix-desktop package is made from desktop/: remake it when older.
+desktop_package() {
+	p=$(ls "$PKGS"/minix-desktop-[0-9]*.tgz 2> /dev/null | tail -1)
+	[ -n "$p" ] && [ -z "$(find "$HERE/desktop" "$HERE/ports/minix-desktop.sh" \
+	    "$HERE/pkg/scripts" "$HERE/pkg/descr/minix-desktop" -newer "$p" \
+	    ! -name install.sh | head -1)" ] &&
+	    return 0
+	echo "== making the minix-desktop package"
+	ARCH="$ARCH" "$HERE/build-port.sh" minix-desktop > "$WORK/minix-desktop.log" 2>&1 &&
+	    "$HERE/pkg/mkpkgs.py" minix-desktop > /dev/null &&
+	    "$HERE/pkg/signrepo.sh" "$PKGS" > /dev/null ||
+	    { echo "making minix-desktop failed, see $WORK/minix-desktop.log"; exit 1; }
+}
+
 stale() {
 	[ ! -f "$IMG" ] && return 0
 	[ "$BASE" -nt "$IMG" ] && return 0
-	[ -n "$(find "$ROOTFS/usr/pkg" "$HERE/desktop" -newer "$IMG" 2>/dev/null | head -1)" ]
+	[ "$PKGS/pkg_summary.gz" -nt "$IMG" ]
 }
 
 prepare() {
 	echo "== preparing $IMG"
 	mkdir -p "$WORK"
 	rm -rf "$WORK/payload" "$IMG.tmp"
-	mkdir -p "$WORK/payload"
-	ARCH="$ARCH" "$HERE/stage-payload.sh" "$WORK/payload"
-	cp "$HERE"/desktop/* "$WORK/payload/scripts/"
+	mkdir -p "$WORK/payload/repo" "$WORK/payload/scripts"
+	# The desktop's packages (pkg/mkpkgs.py), installed with mpkg.
+	for f in $(python3 "$HERE/pkg/closure.py" "$PKGS/pkg_summary.gz" $DESKTOP_PKGS); do
+		cp "$PKGS/$f" "$WORK/payload/repo/"
+	done
+	cp "$PKGS/pkg_summary.gz" "$PKGS/pkg_summary.gz.sig" "$WORK/payload/repo/"
+	cp "$HERE/desktop/install.sh" "$WORK/payload/scripts/"
 	cp --sparse=always "$BASE" "$IMG.tmp"
 	"$REPO/releasetools/x86_qemu.py" --arch "$ARCH" --image "$IMG.tmp" --bootdir "$BOOTDIR" \
 		--persist --payload "$WORK/payload" --timeout 900 --mem "$MEM" \
-		--cmd 'cp -Rp /mnt/pkg/* /usr/pkg/ && echo installed' \
-		--cmd 'sh /mnt/scripts/install.sh' \
+		--cmd "sh /mnt/scripts/install.sh $DESKTOP_PKGS" \
 		--cmd 'df' \
 		--expect 'HARNESS:DONE:0' \
 		--log "$WORK/prepare.log" > /dev/null ||
@@ -82,6 +105,8 @@ prepare() {
 	echo "== prepared"
 }
 
+mkdir -p "$WORK"
+desktop_package
 if [ "${1:-}" = prepare ]; then prepare; exit 0; fi
 stale && prepare
 

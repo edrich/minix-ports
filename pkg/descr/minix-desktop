@@ -1,0 +1,8 @@
+The MINIX desktop: a Hyprland session with a wallpaper (swaybg), a
+status bar (Waybar), the foot terminal, and two web browsers (cog, on
+WPE WebKit, and NetSurf). Installing it pulls in all of them and makes
+the desktop user "desk". As root, run `start-hyprland` to start the
+session (on /dev/drm0; keyboard and mouse then belong to Hyprland),
+`start-hyprland stop` to end it, and `start-hyprland enable` to start it
+at every boot. Keys: SUPER or ALT + Return opens foot, + W the web
+browser, + Q closes a window, + SHIFT + E exits.

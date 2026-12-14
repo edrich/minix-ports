@@ -1,0 +1,3 @@
+# the system font cache (/usr/pkg/var/cache/fontconfig) for the fonts
+# installed so far; font packages refresh it when they come and go
+"$PREFIX/bin/fc-cache" -s > /dev/null 2>&1
