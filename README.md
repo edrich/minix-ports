@@ -788,10 +788,11 @@ any MINIX 4.0.0 with network: `mpkg install minix-desktop`.
 ```
 ./run-hyprland.sh           # prepare when stale, then boot (VNC :1)
 ARCH=amd64 ./run-hyprland.sh # amd64: build/amd64/desktop/; 1024 MB (i386 768) default
-  minix# start-hyprland     # Hyprland as user "desk"; SUPER/ALT+Return = foot
+                            # Hyprland starts at boot as "desk"; SUPER/ALT+Return = foot
   minix# start-hyprland ctl clients | status | stop
-  minix# start-hyprland enable      # start at boot (use PERSIST=1)
-./test-desktop.sh           # gate: session as desk, foot, web, autostart at boot
+  minix# start-hyprland             # start it again
+  minix# start-hyprland disable     # not at boot (use PERSIST=1); enable: again
+./test-desktop.sh           # gate: autostart at boot, session as desk, foot, web, disable
 ARCH=amd64 ./test-desktop.sh
 ARCH=amd64 NOPREPARE=1 ./test-desktop-shell.sh
 ./test-hyprland.sh ./test-foot.sh ./test-mouse.sh ./test-blit.sh
@@ -811,7 +812,8 @@ ARCH=amd64 NOPREPARE=1 ./test-desktop-shell.sh
 - The package's +INSTALL (`pkg/scripts/minix-desktop.*`): user `desk`
   (`useradd -G operator`: /dev/drm0 and /dev/input/event* are
   root:operator 660; operator is gid 0 on MINIX, so `ls` shows "wheel"),
-  `/etc/rc.d/hyprland` + `hyprland=NO` in `/etc/rc.conf`.
+  `/etc/rc.d/hyprland` + `hyprland=YES` in `/etc/rc.conf` (the session
+  starts at boot; an existing `hyprland=` setting is kept).
   `desktop/install.sh` (run in the guest by the prepare step) runs mpkg,
   then writes `/etc/ifconfig.em0` (DHCP at boot; `NONET=1
   ./run-hyprland.sh` boots without a NIC).

@@ -16,9 +16,10 @@
 #     for i386 any more).
 #  2. Boot it: serial console (root login, no password) in this terminal,
 #     screen on VNC 127.0.0.1:5901 (a viewer is started if one is found).
-#     In the guest: `start-hyprland` (runs Hyprland as "desk"), then
-#     SUPER+Return (or ALT+Return) in the VNC window opens foot.
-#     `start-hyprland enable` (with PERSIST=1) starts it at every boot.
+#     Hyprland starts at boot (rc.d/hyprland, as "desk"); SUPER+Return
+#     (or ALT+Return) in the VNC window opens foot.  In the guest:
+#     `start-hyprland stop` / `start-hyprland` (again);
+#     `start-hyprland disable` (with PERSIST=1) keeps it off at boot.
 #     Leave with `poweroff`, or Ctrl-A x.
 #
 # Env: ARCH=i386|amd64  IMAGE=<base image>  VNC=<display, default 1>

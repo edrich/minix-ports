@@ -1,7 +1,9 @@
 #!/bin/sh
 # desktop.sh - Phase 9 gate, run as root in the booted desktop image
 # (run-hyprland.sh prepare).  Modes:
-#   session    start-hyprland (must run Hyprland as the user "desk"), the
+#   session    Hyprland must already run after boot (rc.d/hyprland), as
+#              desk (HARNESS:INPUT:shot2); rc.d stop ends it.  Then
+#              start-hyprland (must run Hyprland as the user "desk"), the
 #              harness presses SUPER+Return (HARNESS:INPUT:openterm) and
 #              types "touch /tmp/deskok" into foot (HARNESS:INPUT:typecmd);
 #              checks the file's owner, foot's UTF-8 locale, start-hyprland
@@ -11,9 +13,9 @@
 #              address field (typeweb) opens, Ctrl+L (ctrll) brings the
 #              start page back with that address, Ctrl+[ (back) returns,
 #              Ctrl+W (closeweb) quits.  Prints DESKTOP-SESSION-OK.
-#   enable     start-hyprland enable (the gate boots this image again)
-#   autostart  after such a boot: Hyprland must already run, as desk
-#              (HARNESS:INPUT:shot2).  Prints DESKTOP-AUTOSTART-OK.
+#   disable    start-hyprland disable (the gate boots this image again)
+#   disabled   after such a boot: Hyprland must not run.  Prints
+#              DESKTOP-DISABLED-OK.
 S=/usr/pkg/bin/start-hyprland
 fails=0
 ok() { echo "DESKTOP: ok   $1"; }
@@ -27,29 +29,32 @@ waitfor() {	# <seconds> <condition>
 }
 
 case "$1" in
-enable)
-	$S enable && grep '^hyprland=YES' /etc/rc.conf && sync &&
-	    echo DESKTOP-ENABLE-OK
+disable)
+	$S disable && grep '^hyprland=NO' /etc/rc.conf && sync &&
+	    echo DESKTOP-DISABLE-OK
 	exit ;;
-autostart)
-	check "Hyprland started by rc" "waitfor 60 '$S status'"
-	check "it runs as desk" '[ "$(owner /usr/pkg/bin/Hyprland)" = desk ]'
-	check "wayland socket" "waitfor 30 'ls /tmp/xdg-desk/wayland-1 > /dev/null 2>&1'"
-	sleep 5
-	check "monitor Virtual-1" "$S ctl monitors | grep -q Virtual-1"
-	echo; echo HARNESS:INPUT:shot2; sleep 4
-	check "rc.d stop" "/etc/rc.d/hyprland stop && ! $S status > /dev/null"
+disabled)
+	sleep 10	# rc is done before the login prompt; be sure anyway
+	check "not started at boot" "! $S status > /dev/null"
+	check "no Hyprland process" '[ -z "$(owner /usr/pkg/bin/Hyprland)" ]'
+	check "enable again" "$S enable > /dev/null && grep -q '^hyprland=YES' /etc/rc.conf"
 	echo "DESKTOP: fails=$fails"
-	[ $fails = 0 ] && echo DESKTOP-AUTOSTART-OK
+	[ $fails = 0 ] && echo DESKTOP-DISABLED-OK
 	exit ;;
 session) ;;
-*)	echo "usage: desktop.sh session|enable|autostart"; exit 1 ;;
+*)	echo "usage: desktop.sh session|disable|disabled"; exit 1 ;;
 esac
 
 check "desktop user in group operator" 'id desk | grep -q "groups=.*0("'
-check "rc.d script installed, off by default" \
-	'[ -x /etc/rc.d/hyprland ] && grep -q "^hyprland=NO" /etc/rc.conf'
-check "not running after boot" "! $S status > /dev/null"
+check "rc.d script installed, on by default" \
+	'[ -x /etc/rc.d/hyprland ] && grep -q "^hyprland=YES" /etc/rc.conf'
+check "Hyprland started at boot" "waitfor 60 '$S status > /dev/null'"
+check "it runs as desk" '[ "$(owner /usr/pkg/bin/Hyprland)" = desk ]'
+check "wayland socket" "waitfor 30 'ls /tmp/xdg-desk/wayland-1 > /dev/null 2>&1'"
+sleep 5
+check "monitor Virtual-1" "$S ctl monitors | grep -q Virtual-1"
+echo; echo HARNESS:INPUT:shot2; sleep 4
+check "rc.d stop" "/etc/rc.d/hyprland stop && ! $S status > /dev/null"
 check "network up at boot (DHCP on em0)" \
 	"waitfor 30 'ifconfig em0 2>/dev/null | grep -q \"inet 10\\.0\\.2\\.\"'"
 check "git and curl for the desktop user" \

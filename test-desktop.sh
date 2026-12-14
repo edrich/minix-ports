@@ -1,14 +1,16 @@
 #!/bin/sh
 # test-desktop.sh - Phase 9 gate: the desktop image (run-hyprland.sh
 # prepare: base image + /usr/pkg + desktop/ session files) boots and
-#  1. `start-hyprland` runs Hyprland as the unprivileged user "desk",
+#  1. Hyprland is up after boot (rc.d/hyprland, hyprland=YES from the
+#     minix-desktop package) as "desk", rc.d stop ends it; then
+#     `start-hyprland` runs Hyprland as the unprivileged user "desk",
 #     SUPER+Return opens foot (UTF-8 locale), typed text runs in its shell,
 #     a crashing client leaves no core file (needs RLIMIT_CORE in PM, OS
 #     change 44), SUPER+W opens the web browser (cog): typed address,
 #     Ctrl+L, back, close; status/ctl/stop work (tests/desktop/desktop.sh
 #     session);
-#  2. after `start-hyprland enable` the next boot comes up with Hyprland
-#     running (rc.d/hyprland), checked on a scratch copy of the image.
+#  2. after `start-hyprland disable` the next boot comes up without it,
+#     checked on a scratch copy of the image.
 # Screendumps: tests/last-desktop.ppm, tests/last-desktop-boot.ppm,
 # tests/last-desktop-web.ppm (with -amd64 on amd64).
 # IMAGE=<path> overrides the BASE image.  NOPREPARE=1 reuses
@@ -62,19 +64,18 @@ boot() {	# <log suffix> <image> <harness args...>
 }
 boot session "$IMG" \
 	--input "openterm=sendkey meta_l-ret" --input "typecmd=$TYPE" \
-	--input "shot=screendump $SHOT" \
+	--input "shot=screendump $SHOT" --input "shot2=screendump $SHOT2" \
 	--input "openweb=sendkey meta_l-w" --input "typeweb=$WEB" \
 	--input "ctrll=sendkey ctrl-l" --input "back=sendkey ctrl-bracket_left" \
 	--input "closeweb=sendkey ctrl-w" --input "shotweb=screendump $SHOTW" \
 	--cmd 'sh /mnt/scripts/desktop.sh session' --expect DESKTOP-SESSION-OK
 
-cp --sparse=always "$IMG" "$WORK/autostart.img"
-boot enable "$WORK/autostart.img" --persist \
-	--cmd 'sh /mnt/scripts/desktop.sh enable' --expect DESKTOP-ENABLE-OK
-boot autostart "$WORK/autostart.img" \
-	--input "shot2=screendump $SHOT2" \
-	--cmd 'sh /mnt/scripts/desktop.sh autostart' --expect DESKTOP-AUTOSTART-OK
-rm -f "$WORK/autostart.img"
+cp --sparse=always "$IMG" "$WORK/disabled.img"
+boot disable "$WORK/disabled.img" --persist \
+	--cmd 'sh /mnt/scripts/desktop.sh disable' --expect DESKTOP-DISABLE-OK
+boot disabled "$WORK/disabled.img" \
+	--cmd 'sh /mnt/scripts/desktop.sh disabled' --expect DESKTOP-DISABLED-OK
+rm -f "$WORK/disabled.img"
 grep -a '^DESKTOP' "$LOG" | tr -d '\r'
 # The web screendump (after Ctrl+L): the start page's background fills
 # the browser's tile, about half the screen.  A view that stopped drawing

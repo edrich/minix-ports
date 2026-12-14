@@ -9,7 +9,11 @@ waitfor() {
     while ! eval "$2" && [ "$n" -lt "$1" ]; do sleep 1; n=$((n+1)); done
     eval "$2"
 }
-# Exercise periodic updates without waiting a minute. This boot is a snapshot.
+# The session started at boot; restart it with a test bar configuration
+# that exercises periodic updates without waiting a minute (this boot is a
+# snapshot).
+waitfor 60 '$S status > /dev/null'
+$S stop
 cp /mnt/waybar-test.json "$D/waybar.json"
 $S
 waitfor 30 '[ "$(owner /usr/pkg/bin/waybar)" = desk ]'
