@@ -1,5 +1,5 @@
 #!/bin/sh
-# start-hyprland - the MINIX Hyprland session (package minix-desktop:
+# start-hyprland - the HyprMinix Hyprland session (package minix-desktop:
 # /usr/pkg/bin/start-hyprland).
 #
 #   start-hyprland            start Hyprland on /dev/drm0 in the background

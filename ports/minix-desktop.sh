@@ -1,4 +1,4 @@
-# minix-desktop: the Hyprland session of the MINIX desktop image, as a
+# minix-desktop: the Hyprland session of the HyprMinix desktop image, as a
 # package (files from desktop/): start-hyprland, web (cog), the start page,
 # wallpapers and Waybar configuration in share/minix-desktop, and
 # /etc/rc.d/hyprland (from share/examples/rc.d; +INSTALL copies it, adds
@@ -6,8 +6,8 @@
 # the compositor and every program the session's key bindings start.
 # run-hyprland.sh builds the desktop image by installing this package.
 LOCAL=yes
-VERSION=1.1
-COMMENT="MINIX desktop: Hyprland session with Waybar, foot and a web browser"
+VERSION=1.2
+COMMENT="HyprMinix desktop: Hyprland session with Waybar, foot and a web browser"
 HOMEPAGE=https://github.com/edrich/minix-ports
 LICENSE=2-clause-bsd
 CATEGORIES="meta-pkgs wayland"

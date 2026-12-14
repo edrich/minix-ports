@@ -1,4 +1,11 @@
-# minix-ports — out-of-tree ports overlay for MINIX 3 (Hyprland project)
+# minix-ports — out-of-tree ports overlay for HyprMinix (Hyprland project)
+
+HyprMinix is MINIX 3 with a Hyprland desktop: the OS from
+[edrich/minix](https://github.com/edrich/minix) (release 4.0.0) and the
+packages built here.  To programs it is still MINIX (`uname -s` is
+`Minix`, target `x86_64-unknown-minix`, package repository
+`packages-minix-<release>-<arch>`); the name is what users see: boot
+menu, banners, motd, desktop.
 
 This repository is the companion of the main MINIX source repo,
 [edrich/minix](https://github.com/edrich/minix). It lives **outside** the

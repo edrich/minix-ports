@@ -1,4 +1,4 @@
-The MINIX desktop: a Hyprland session with a wallpaper (swaybg), a
+The HyprMinix desktop: a Hyprland session with a wallpaper (swaybg), a
 status bar (Waybar), the foot terminal, and two web browsers (cog, on
 WPE WebKit, and NetSurf). Installing it pulls in all of them and makes
 the desktop user "desk". The session starts at every boot from then on
