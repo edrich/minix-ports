@@ -35,8 +35,16 @@
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 NAME=${1:?usage: build-port.sh <name> [clean]}
+# ports/<name>.sh, else an overlay's (pkg/overlays.sh: a distribution's
+# own packages).  RECIPE_DIR is the recipe's directory, for its files.
 RECIPE="$HERE/ports/$NAME.sh"
-[ -f "$RECIPE" ] || { echo "no recipe $RECIPE" >&2; exit 1; }
+if [ ! -f "$RECIPE" ]; then
+	for d in $("$HERE/pkg/overlays.sh"); do
+		[ -f "$d/$NAME.sh" ] && { RECIPE="$d/$NAME.sh"; break; }
+	done
+fi
+[ -f "$RECIPE" ] || { echo "no recipe for $NAME (ports/, overlays)" >&2; exit 1; }
+RECIPE_DIR=$(cd "$(dirname "$RECIPE")" && pwd)
 
 ARCH=${ARCH:-amd64}
 case "$ARCH" in
@@ -79,7 +87,7 @@ CARGO_ARGS=
 . "$RECIPE"
 SRCNAME=${SRCNAME:-$NAME-$VERSION}
 SRC="$HERE/src/$SRCNAME"
-[ "$LOCAL" = yes ] && SRC="$HERE/local/$NAME"
+[ "$LOCAL" = yes ] && SRC=${LOCAL_SRC:-$HERE/local/$NAME}
 BUILD="$BUILDROOT/$NAME"
 
 if [ "${2:-}" = clean ]; then

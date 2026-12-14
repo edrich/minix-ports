@@ -1,6 +1,6 @@
 [package]
 name = "mpkg"
-version = "0.2.1"
+version = "0.2.2"
 edition = "2021"
 description = "Package manager for MINIX: binary packages from a signed repository"
 license = "BSD-2-Clause"

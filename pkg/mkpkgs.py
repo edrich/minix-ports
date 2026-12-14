@@ -93,13 +93,40 @@ def os_release():
     return m.group(1)
 
 
+def overlays():
+    """Overlay recipe directories (pkg/overlays.sh)."""
+    out = subprocess.run([os.path.join(HERE, "pkg", "overlays.sh")],
+                         check=True, capture_output=True, text=True).stdout
+    return [d for d in out.split("\n") if d]
+
+
+def recipe_dirs():
+    """(recipe dir, descr dir, scripts dir, PKGPATH prefix): ports/ first,
+    then the overlays (D/descr, D/scripts; PKGPATH from D's parent)."""
+    dirs = [(os.path.join(HERE, "ports"), os.path.join(HERE, "pkg", "descr"),
+             os.path.join(HERE, "pkg", "scripts"), "minix-ports")]
+    for d in overlays():
+        dirs.append((d, os.path.join(d, "descr"), os.path.join(d, "scripts"),
+                     os.path.basename(os.path.dirname(d))))
+    return dirs
+
+
+def find_recipe(port):
+    for rdir, ddir, sdir, prefix in recipe_dirs():
+        if os.path.exists(os.path.join(rdir, port + ".sh")):
+            return rdir, ddir, sdir, prefix
+    return None
+
+
 def recipe_meta(port, arch):
     """Source the recipe in sh (as build-port.sh does) and read its
     package variables; DESCR is its leading comment block."""
-    recipe = os.path.join(HERE, "ports", port + ".sh")
+    rdir, ddir, _, _ = find_recipe(port)
+    recipe = os.path.join(rdir, port + ".sh")
     script = 'set -e; . "$1"; ' + "; ".join(
         'printf "%%s\\037" "${%s:-}"' % v for v in META_VARS)
-    env = dict(os.environ, HERE=HERE, ARCH=arch, PREFIX="/" + PREFIX,
+    env = dict(os.environ, HERE=HERE, RECIPE_DIR=rdir, ARCH=arch,
+               PREFIX="/" + PREFIX,
                SYSROOT=os.path.join(HERE, "sysroot-" + arch),
                HOST=os.path.join(HERE, "host"), TARGET=ARCHES[arch][1],
                TC=os.path.join(HERE, ARCHES[arch][2]))
@@ -119,12 +146,12 @@ def recipe_meta(port, arch):
     if not meta["COMMENT"]:
         meta["COMMENT"] = (m.group(1) if m else port).strip() or port
     meta["DESCR"] = reflow(text) or meta["COMMENT"]
-    dfile = os.path.join(HERE, "pkg", "descr", port)
+    dfile = os.path.join(ddir, port)
     if os.path.exists(dfile):
         with open(dfile) as f:
             meta["DESCR"] = f.read().strip("\n")
     else:
-        missing.append("pkg/descr/" + port)
+        missing.append(os.path.relpath(dfile, HERE))
     if missing:
         print("mkpkgs: warning: %s: no %s" % (port, ", ".join(missing)),
               file=sys.stderr)
@@ -257,7 +284,7 @@ def make_scripts(port):
     """+INSTALL and +DEINSTALL texts (None when empty)."""
     parts = {ph: [] for phs in PHASES.values() for ph in phs}
     for ph in parts:
-        frag = os.path.join(HERE, "pkg", "scripts",
+        frag = os.path.join(find_recipe(port.name)[2],
                             "%s.%s" % (port.name, ph.lower()))
         if os.path.exists(frag):
             with open(frag) as f:
@@ -356,7 +383,7 @@ def make_package(port, index, baselibs, tools, out, osrel, machine_arch):
         "MACHINE_ARCH=" + machine_arch,
         "OPSYS=" + OPSYS,
         "OS_VERSION=" + osrel,
-        "PKGPATH=minix-ports/" + port.name,
+        "PKGPATH=%s/%s" % (find_recipe(port.name)[3], port.name),
         "PKGTOOLS_VERSION=" + PKGTOOLS_VERSION,
     ]
     meta = [
@@ -479,8 +506,8 @@ def main():
     if not baselibs:
         die("no base system libraries under " + osdest)
 
-    names = sorted(n[:-3] for n in os.listdir(os.path.join(HERE, "ports"))
-                   if n.endswith(".sh"))
+    names = sorted({n[:-3] for rdir, _, _, _ in recipe_dirs()
+                    for n in os.listdir(rdir) if n.endswith(".sh")})
     staged = [n for n in names if os.path.isdir(
         os.path.join(HERE, "build", a.arch, n, "stage"))]
     for n in staged:

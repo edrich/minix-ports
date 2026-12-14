@@ -1,27 +1,41 @@
-# minix-ports — out-of-tree ports overlay for HyprMinix (Hyprland project)
+# minix-ports — out-of-tree ports overlay for MINIX (Hyprland project)
 
-HyprMinix is MINIX 3 with a Hyprland desktop: the OS from
-[edrich/minix](https://github.com/edrich/minix) (release 4.0.0) and the
-packages built here.  To programs it is still MINIX (`uname -s` is
-`Minix`, target `x86_64-unknown-minix`, package repository
-`packages-minix-<release>-<arch>`); the name is what users see: boot
-menu, banners, motd, desktop.
+The ported software of [HyprMinix](https://github.com/hyprminix/hyprminix),
+MINIX with a Hyprland desktop: a modern cross toolchain, the third-party
+ports (wayland, wlroots, Hyprland, Mesa, WebKit, …) built with it, the
+`mpkg` package manager and the binary package repository (GitHub Releases
+of this repository).  The OS is
+[hyprminix/minix](https://github.com/hyprminix/minix) (release 4.0.0);
+the desktop session, the branding and the downloadable image are in
+[hyprminix/hyprminix](https://github.com/hyprminix/hyprminix), which pins
+both as submodules.
 
-This repository is the companion of the main MINIX source repo,
-[edrich/minix](https://github.com/edrich/minix). It lives **outside** the
-MINIX source tree (checked out as a sibling of `../obj.i386` and of the
-`minix` checkout) and holds everything that should not be part of the OS
-build itself: a modern cross toolchain and the third-party ports (wayland,
-wlroots, Hyprland ...) built with it.
+This repository lives **outside** the MINIX source tree (checked out as
+a sibling of `../obj.docker.amd64` and of the `minix` checkout) and holds
+everything that should not be part of the OS build itself.
 
 ```
-git clone https://github.com/edrich/minix.git
-git clone https://github.com/edrich/minix-ports.git
+git clone https://github.com/hyprminix/minix.git
+git clone https://github.com/hyprminix/minix-ports.git
 ```
+
+or `git clone --recursive https://github.com/hyprminix/hyprminix.git`,
+which has both as submodules side by side.
+
+**Overlays.** `build-port.sh` and `pkg/mkpkgs.py` also find recipes
+outside `ports/`, in a distribution's own repository: a directory `D`
+with `D/<name>.sh` (recipe), `D/descr/<name>` and `D/scripts/<name>.<phase>`
+(as `pkg/descr` and `pkg/scripts`).  `pkg/overlays.sh` lists them:
+`$MINIX_PORTS_OVERLAYS` (`:`-separated), by default `../packages` (this
+repository as a submodule of hyprminix) and `../hyprminix/packages`
+(checked out side by side), those that exist.  The recipe's directory is
+`$RECIPE_DIR`; `LOCAL_SRC=` names a local port's source directory.  A full
+`pkg/mkpkgs.py` run drops the packages of recipes it cannot find, so run
+it where the overlays are visible (`minix-desktop` is HyprMinix's).
 
 **Architecture.** amd64 (LP64, `x86_64-elf64-minix`) is the main
 architecture since 2026-12-10: every script (`build-*.sh`, `mksysroot.sh`,
-`stage-payload.sh`, `run-hyprland.sh`, `test-*.sh`) defaults to
+`stage-payload.sh`, `test-*.sh`) defaults to
 `ARCH=amd64`.  i386 is still built and gated at milestones: pass
 `ARCH=i386`.  Sections below that predate the switch show the i386 paths
 (`tc/`, `rootfs/`, `build/...`) for commands without `ARCH=`; with the
@@ -244,7 +258,7 @@ there.
 
 ## Prereqs
 
-- A checkout of [edrich/minix](https://github.com/edrich/minix) (`master`)
+- A checkout of [hyprminix/minix](https://github.com/hyprminix/minix) (`master`)
   next to this one (`../minix`); paths like `minix/docker/` and
   `minix/releasetools/` below refer to it.
 - The MINIX OS must be built once (sysroot is `../obj.docker.i386/destdir.i386`
@@ -742,7 +756,7 @@ pkg/publish.py            # publish (gh, logged in)
 ### mpkg, the client (`local/mpkg`, Rust)
 
 ```
-pkg_add https://github.com/edrich/minix-ports/releases/download/packages-minix-4.0.0-amd64/mpkg-0.2.1.tgz
+pkg_add https://github.com/hyprminix/minix-ports/releases/download/packages-minix-4.0.0-amd64/mpkg-0.2.2.tgz
 mpkg update | search WORD... | info PKG... | list
 mpkg install PKG... | upgrade [PKG...] | remove [-r] PKG... | autoremove | clean
 ```
@@ -782,80 +796,15 @@ mpkg install PKG... | upgrade [PKG...] | remove [-r] PKG... | autoremove | clean
 
 ## Desktop image (Hyprland session)
 
-`run-hyprland.sh` makes `build/amd64/desktop/minix-desktop.img` from
-packages: the OS image (which has mpkg) plus `mpkg install minix-desktop
-git curl vim` (`DESKTOP_PKGS`) from a repository on the payload disk (the
-closure out of `build/amd64/packages/All`, signed index), and boots it with
-the screen on VNC and the serial console in the terminal.  The
-`minix-desktop` package (`ports/minix-desktop.sh`) is the session files of
-`desktop/` and depends on Hyprland, Waybar, swaybg, kitty, foot, cog and NetSurf;
-`run-hyprland.sh` remakes it when `desktop/` is newer.  The same works on
-any MINIX 4.0.0 with network: `mpkg install minix-desktop`.
+The desktop session (`minix-desktop`: Hyprland configuration, Waybar,
+wallpaper, start page, Power menu, the rc.d script), the desktop image
+(`run-hyprland.sh`), its gates (`test-desktop.sh`, `test-desktop-shell.sh`)
+and the downloadable image (`release-image.sh`) moved to
+[hyprminix/hyprminix](https://github.com/hyprminix/hyprminix) on
+2026-12-14, with their history.  Its recipe `packages/minix-desktop.sh` is
+built here as an overlay (above).  The ports it depends on stay here.
 
-```
-./run-hyprland.sh           # prepare when stale, then boot (VNC :1)
-ARCH=amd64 ./run-hyprland.sh # amd64: build/amd64/desktop/; 1024 MB (i386 768) default
-                            # Hyprland starts at boot as "desk"; SUPER/ALT+Return = kitty
-  minix# start-hyprland ctl clients | status | stop
-  minix# start-hyprland             # start it again
-  minix# start-hyprland disable     # not at boot (use PERSIST=1); enable: again
-./test-desktop.sh           # gate: autostart at boot, session as desk, kitty, foot, web, Power, disable
-ARCH=amd64 ./test-desktop.sh
-ARCH=amd64 NOPREPARE=1 ./test-desktop-shell.sh
-./test-hyprland.sh ./test-foot.sh ./test-mouse.sh ./test-blit.sh
-```
-
-- `desktop/start-hyprland.sh` -> `/usr/pkg/bin/start-hyprland`: session
-  environment (wlroots software-rendering variables, `LANG=en_US.UTF-8`,
-  `XDG_RUNTIME_DIR=/tmp/xdg-<user>`, `ulimit -c 0`), default
-  `~/.config/hypr/hyprland.conf` on first start (key list in the script
-  header).  Root hands over to the desktop user.
-- MOD+Return opens kitty, MOD+SHIFT+Return foot (light; starts at once).
-  Configurations from before get the kitty binding where theirs was the
-  bundled foot one.
-- `desktop/power-menu.sh` -> `/usr/pkg/bin/power-menu`: the bar's Power
-  button (Waybar `custom/power`) opens a small floating foot window
-  (window rules for app-id `power-menu`) asking to power off, restart or
-  end the session; any other key cancels.  Power off and restart go
-  through `su root` (no password while root has none, else su asks in the
-  window: desk is in group wheel).  DejaVu has no power symbol, so the
-  button says "Power".
-- `desktop/web.sh` -> `/usr/pkg/bin/web` (MOD+W): cog on the start page
-  `desktop/start.html` (`/usr/pkg/share/minix-desktop/start.html`): an
-  address field (a URI, a path, a host name, or words to search) and a few
-  links.  Ctrl+L brings it back with the current address, Ctrl+[ / Ctrl+]
-  go back/forward (cog's Alt+arrows are the session's focus keys), Ctrl+W
-  closes.  Configurations written before MOD+W existed get it added.
-- The package's +INSTALL (`pkg/scripts/minix-desktop.*`): user `desk`
-  (`useradd -G operator -G wheel`: /dev/drm0 and /dev/input/event* are
-  root:operator 660; operator is gid 0 on MINIX, so `ls` shows "wheel";
-  su checks wheel's member list by name, so desk is in it too and can su
-  to root from the session's terminal),
-  `/etc/rc.d/hyprland` + `hyprland=YES` in `/etc/rc.conf` (the session
-  starts at boot; an existing `hyprland=` setting is kept).
-  `desktop/install.sh` (run in the guest by the prepare step) runs mpkg,
-  then writes `/etc/ifconfig.em0` (DHCP at boot; `NONET=1
-  ./run-hyprland.sh` boots without a NIC).
-- `pkg/release-image.sh [--publish]`: the downloadable HyprMinix image.
-  A fresh prepare, then `build/amd64/release/hyprminix-<release>-amd64.img.xz`
-  and its `.sha256`; `--publish` uploads both to the GitHub release
-  `hyprminix-<release>` of edrich/minix (tagged at the minix commit; it
-  refuses unpushed or uncommitted trees).  The image boots with plain
-  QEMU through its own boot loader: see the Quick start in the minix
-  README.
-- While Hyprland runs it owns keyboard and mouse: the VGA text console
-  gets no keys.  Serial console and network logins are unaffected.
-
-### Wallpaper and status bar
-
-The default session starts swaybg 1.2.0 with `desktop/wallpaper-minix.png` and
-Waybar 0.9.17 with `desktop/waybar.json` and `desktop/waybar.css`. The bar
-shows the active workspace and local date/time. Existing session configs
-receive the two startup commands if missing. The previous bundled
-`wallpaper.png` setting is upgraded to `wallpaper-minix.png`; custom wallpaper
-paths are preserved. Files are installed under
-`/usr/pkg/share/minix-desktop`; logs are `/tmp/swaybg.log` and
-`/tmp/waybar.log`.
+### Wallpaper and status bar ports
 
 To add the shell to an existing ports build, run inside the container:
 
@@ -870,8 +819,7 @@ for p in fribidi harfbuzz pango atk libepoxy gdk-pixbuf gtk3 libsigc++ \
     glibmm cairomm pangomm gtkmm gtk-layer-shell fmt spdlog jsoncpp swaybg waybar; do
     ./build-port.sh "$p" || exit
 done
-./test-desktop-shell.sh              # prepares an updated desktop image
-NOPREPARE=1 ./test-desktop.sh         # terminal, session stop, and rc autostart
+# then, in hyprminix: ./test-desktop-shell.sh and NOPREPARE=1 ./test-desktop.sh
 ```
 
 Since MINIX has kernel threads (Phase 13.5), Pango resolves Fontconfig

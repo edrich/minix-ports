@@ -22,7 +22,7 @@ dhcpcd -qM -4 -w em0 > /dev/null 2>&1 && ok "network (DHCP on em0)" || bad "dhcp
 [ "$(mpkg version 2>&1)" = "mpkg $MV" ] && ok "mpkg $MV runs" || bad "mpkg version: $(mpkg version 2>&1)"
 # Default repository: the GitHub release for this release (uname -r).
 mpkg update > /tmp/out 2>&1
-has "from https://github.com/edrich/minix-ports/releases/download/packages-minix-$V-amd64\$" &&
+has "from https://github.com/hyprminix/minix-ports/releases/download/packages-minix-$V-amd64\$" &&
     ok "default repository: packages-minix-$V-amd64" || { bad "default repository:"; cat /tmp/out; }
 
 # Bootstrap (images without mpkg): the base pkg_add over http, through

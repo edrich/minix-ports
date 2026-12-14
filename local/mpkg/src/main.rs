@@ -25,7 +25,7 @@ use version::{Pattern, Version};
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// The packages for the running release: <this>-<uname -r>-<arch>.
 const DEFAULT_REPO_BASE: &str =
-    "https://github.com/edrich/minix-ports/releases/download/packages-minix";
+    "https://github.com/hyprminix/minix-ports/releases/download/packages-minix";
 #[cfg(target_arch = "x86_64")]
 const ARCH: &str = "amd64";
 #[cfg(target_arch = "x86")]
